@@ -89,6 +89,7 @@ namespace TradeWeb.API.Service
                     new SqlParameter("@t", total), new SqlParameter("@id", jobId));
 
                 bool isParallel = objUtility.GetWebParameter("ParallelEmail").Trim() == "Y";
+                bool bypassCert = objUtility.GetWebParameter("SMTPSSLCHK").Trim() == "N";
                 int workerCount = isParallel ? Math.Min(MaxWorkers, Math.Max(2, Environment.ProcessorCount)) : 1;
 
                 foreach (DataRow dr in dtDocType.Rows)
@@ -103,6 +104,7 @@ namespace TradeWeb.API.Service
                         continue;
                     }
 
+                    cfg.BypassCertValidation = bypassCert;
                     // Same SMTP account already stopped by the provider in this run: leave these mails pending.
                     if (blockedParamCodes.Contains(cfg.ParamCode))
                     {
@@ -117,15 +119,16 @@ namespace TradeWeb.API.Service
                     {
                         await PreflightAsync(cfg, rt);
                     }
-                    catch (MailKit.Security.AuthenticationException)
+                    catch (MailKit.Security.AuthenticationException ex)
                     {
-                        int failedCount = await MarkFullGroupFailedNew(connectionString, docType, "Invalid SMTP username or password");
+                        int failedCount = await MarkFullGroupFailedNew(connectionString, docType, Short("Invalid SMTP username or password :" + ex.Message));
                         Interlocked.Add(ref counters.TotalErrors, failedCount);
                         continue;
                     }
                     catch (Exception ex)
                     {
-                        int failedCount = await MarkFullGroupFailedNew(connectionString, docType, "SMTP connection failed : " + ex.Message);
+                        string reason = ex.InnerException?.Message ?? ex.Message;
+                        int failedCount = await MarkFullGroupFailedNew(connectionString, docType, Short("SMTP preflight failed : " + reason));
                         Interlocked.Add(ref counters.TotalErrors, failedCount);
                         continue;
                     }
@@ -559,8 +562,8 @@ EXEC sp_executesql
         private static SmtpSettings LoadSmtpSettings(string connectionString, string docType)
         {
             DataTable dt = Query(connectionString,
-                @"SELECT SMTPServer AS Host, SMTPPort AS Port, SMTPMailId AS Username, SMTPPassword AS [Password],
-                 SMTPSSLFlag AS Tls, SMTPAccountName AS SenderName, ParamCode
+                @"SELECT SMTPServer AS Host, SMTPPort AS Port, SMTPAccountName AS Username, SMTPPassword AS [Password],
+                 SMTPSSLFlag AS Tls, SMTPMailId AS SenderEmail, ParamCode
           FROM tbl_EMailParameters
           WHERE LTRIM(RTRIM(ParamCode)) = (SELECT TOP 1 LTRIM(RTRIM(dd_EmailParamCode))
                                            FROM Digital_Emaildetails WHERE dd_DocumentType = @dt)",
@@ -575,9 +578,10 @@ EXEC sp_executesql
                 Port = Convert.ToInt32(r["Port"]),
                 Username = r["Username"].ToString().Trim(),
                 Password = r["Password"].ToString(),
-                SenderName = r["SenderName"].ToString().Trim(),
+                SenderEmail = r["SenderEmail"].ToString().Trim(),
                 ParamCode = r["ParamCode"].ToString().Trim(),
-                BypassCertValidation = r["Tls"].ToString().Trim() == "N"
+                UseTls = r["Tls"].ToString().Trim() != "N"
+                //BypassCertValidation = r["Tls"].ToString().Trim() == "N"
             };
         }
 
@@ -585,7 +589,7 @@ EXEC sp_executesql
         private async Task<MimeMessage> BuildMessageAsync(string connectionString, SmtpSettings cfg, EmailModel email)
         {
             var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(cfg.SenderName, cfg.Username));
+            message.From.Add(new MailboxAddress(cfg.Username, cfg.SenderEmail));
             message.To.Add(MailboxAddress.Parse(email.ToEmail));
             AddAddresses(message.Cc, email.CCEmail);
             AddAddresses(message.Bcc, email.BCCEmail);
@@ -625,7 +629,7 @@ EXEC sp_executesql
         private static MimeMessage BuildReportMessage(SmtpSettings cfg, ReportingTemplate rt, string suffix, int? sent = null, int failed = 0, int pending = 0, string stopReason = "")
         {
             var message = new MimeMessage();
-            message.From.Add(new MailboxAddress(cfg.SenderName, cfg.Username));
+            message.From.Add(new MailboxAddress(cfg.Username, cfg.SenderEmail));
             message.To.Add(MailboxAddress.Parse(rt.Email));
             message.Subject = rt.Subject + suffix;
 
@@ -649,14 +653,24 @@ EXEC sp_executesql
         private static SmtpClient NewClient(SmtpSettings cfg)
         {
             var smtp = new SmtpClient();
-            if (cfg.BypassCertValidation)
-                smtp.ServerCertificateValidationCallback = (s, c, h, e) => true;   // only when SMTPSSLFlag = 'N'
+
+            // Only relevant when TLS is used AND cert check is turned off
+            if (cfg.UseTls && cfg.BypassCertValidation)
+            {
+                smtp.ServerCertificateValidationCallback = (s, c, h, e) => true;
+                smtp.CheckCertificateRevocation = false; // avoids CRL/OCSP lookup failures (reason 3 in the error)
+            }
+
             return smtp;
         }
 
         private static async Task ConnectAsync(SmtpClient smtp, SmtpSettings cfg)
         {
-            var options = cfg.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+            //var options = cfg.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+            SecureSocketOptions options = !cfg.UseTls ? SecureSocketOptions.None
+                : cfg.Port == 465 ? SecureSocketOptions.SslOnConnect
+                : SecureSocketOptions.StartTls;
+
             await smtp.ConnectAsync(cfg.Host, cfg.Port, options);
             await smtp.AuthenticateAsync(cfg.Username, cfg.Password);
         }
@@ -712,6 +726,9 @@ EXEC sp_executesql
                 if (ThrottleKeywords.Any(k => msg.Contains(k)))
                     return SendErrorKind.Stop;
 
+                if (sce.ErrorCode == SmtpErrorCode.SenderNotAccepted)
+                    return SendErrorKind.Stop;
+
                 if (sce.ErrorCode == SmtpErrorCode.RecipientNotAccepted)
                     return SendErrorKind.BadRecipient;
 
@@ -755,8 +772,9 @@ EXEC sp_executesql
             public int Port;
             public string Username;
             public string Password;
-            public string SenderName;
+            public string SenderEmail;
             public string ParamCode;
+            public bool UseTls;
             public bool BypassCertValidation;
         }
 
