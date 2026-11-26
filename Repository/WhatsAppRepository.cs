@@ -16,6 +16,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using TradeWeb.API.Models;
 using Document = iTextSharp.text.Document;
 
@@ -31,19 +32,21 @@ namespace TradeWeb.API.Repository
         string strToken = string.Empty;
         IHttpContextAccessor _httpContextAccessor;
         private readonly IWebHostEnvironment _environment;
+        private readonly ITradeWebRepository _tradeWebRepository;
         #endregion
 
         #region Constructor
-        public WhatsAppRepository(IConfiguration configuration, UtilityCommon objUtility, IHttpContextAccessor httpContextAccessor, IWebHostEnvironment environment)
+        public WhatsAppRepository(IConfiguration configuration, UtilityCommon objUtility, IHttpContextAccessor httpContextAccessor, IWebHostEnvironment environment, ITradeWebRepository tradeWebRepository)
         {
             _configuration = configuration;
             this.objUtility = objUtility;
             _httpContextAccessor = httpContextAccessor;
             _environment = environment;
+            _tradeWebRepository = tradeWebRepository;
         }
         #endregion
 
-        public dynamic ChatBot(WhatsAppBotRequest req)
+        public async Task<dynamic> ChatBot(WhatsAppBotRequest req)
         {
             long srNo = 0;
             try
@@ -676,7 +679,70 @@ namespace TradeWeb.API.Repository
                         }
                         else
                         {
-                            response = GetReport(req.user_id.Trim(), strActType, strMenu, req.data.user_input, strCode);
+                            bool blnNewPDF = false;
+                            string strProduct = "";
+                            string strReport = "";
+                            if (strMenu == "CML")
+                            {
+                                DataTable dtProduct = objUtility.OpenDataTable("select OP_Product from other_products with (nolock) where op_product in ('Cross', 'Estro') and op_status='A'");
+                                if (dtProduct.Rows.Count > 0)
+                                {
+                                    strProduct = dtProduct.Rows[0]["OP_Product"].ToString().Trim().ToUpper();
+                                }
+                                strReport = strProduct == "CROSS" ? "cmlcross" : "cmlestro";
+                                if (objUtility.fnchkTable("PdfDocumentDefinition"))
+                                {
+                                    DataTable dtCheck = objUtility.OpenDataTable("select 1 from PdfDocumentDefinition where DocumentName = '" + strReport + "'");
+                                    if (dtCheck.Rows.Count > 0)
+                                    {
+                                        blnNewPDF = true;
+                                    }
+                                }
+                            }
+
+                            if (blnNewPDF)
+                            {
+                                DataTable dtHeader = objUtility.OpenDataTable("EXEC [stpr_FetchCompanyDetails] 'PDFProcess', '" + strReport + "'");
+                                DataSet typstResponse = await _tradeWebRepository.GenerateQuestPDFusingDynamicJson(strReport, dtHeader, "API", strCode);
+                                if (typstResponse.Tables.Count >= 1 && typstResponse.Tables[0].Rows.Count > 0)
+                                {
+                                    string strStatus = typstResponse.Tables[0].Rows[0][0].ToString().Trim();
+
+                                    if (strStatus == "S" && typstResponse.Tables.Count >= 2 && typstResponse.Tables[1].Rows.Count > 0)
+                                    {
+                                        string strFileName = strMenu.Trim() + "_" + strCode.Trim() + ".pdf";
+                                        var data = new WhatsAppResponseData
+                                        {
+                                            file_format = "base64",
+                                            file_name = strFileName,
+                                            file_data = typstResponse.Tables[1].Rows[0][1].ToString().Trim()
+                                        };
+                                        strMessage = objUtility.fnFireQueryTradeWeb("tbl_WhatsAppChatbotConfig", "ReportMessage", "Product = '" + strActType.Trim() + "' and ReportName", strMenu.Trim(), true);
+                                        response.user_id = strUserID;
+                                        response.message = strMessage;
+                                        response.action = "next_step";
+                                        response.data = data;
+                                    }
+                                    else if (strStatus == "E")
+                                    {
+                                        response.user_id = strCode;
+                                        response.message = typstResponse.Tables[0].Rows[0][1].ToString().Trim();
+                                        response.action = "next_step";
+                                        response.data = new WhatsAppResponseData { file_format = "text" };
+                                    }
+                                }
+                                else
+                                {
+                                    response.user_id = strCode;
+                                    response.message = "Error in generating PDF";
+                                    response.action = "next_step";
+                                    response.data = new WhatsAppResponseData { file_format = "text" };
+                                }
+                            }
+                            else
+                            {
+                                response = GetReport(req.user_id.Trim(), strActType, strMenu, req.data.user_input, strCode);
+                            }
                         }
                     }
                     else if (dtAction.Rows[0]["ActionName"].ToString().Trim().ToUpper() == "SUBREPORT_CHOICE")

@@ -460,6 +460,8 @@ namespace TradeWeb.API.QuestPdfServicesClass
                 if (master == null || master.Rows.Count == 0)
                     return CreateResultTable("E", "No record found for this client.");
 
+                bool hasFilePwdColumn = master.Columns.Contains("FilePassWord");
+
                 var ds = CreateResultTable("S", "PDF generated.");
                 var files = new DataTable("PdfFile");
                 files.Columns.Add("FileName", typeof(string));
@@ -470,6 +472,11 @@ namespace TradeWeb.API.QuestPdfServicesClass
                     var transactionDS = await GetClientTransactionDataAsync(conn, masterRow, transactionTables);
                     var bytes = PdfWriterQuest.GeneratePdfBytes(
                         masterRow, transactionDS, layout, headerImage, companyLogo, maxWidth);
+                    string filePassword = GetString(masterRow, hasFilePwdColumn, "FilePassWord");
+                    if (!string.IsNullOrWhiteSpace(filePassword))
+                    {
+                        bytes = _objUtility.Protect(bytes, filePassword, filePassword);
+                    }
                     files.Rows.Add($"{layout.Document["documentname"]}_{masterRow["ClientCode"]}.pdf", Convert.ToBase64String(bytes));
                 }
 

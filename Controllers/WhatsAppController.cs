@@ -3,12 +3,13 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
+using Newtonsoft.Json;
 using System;
 using System.Data;
+using System.Threading.Tasks;
 using TradeWeb.API.Models;
 using TradeWeb.API.Repository;
 using TradeWeb.Service;
-using Newtonsoft.Json;
 
 namespace TradeWeb.API.Controllers
 {
@@ -46,7 +47,7 @@ namespace TradeWeb.API.Controllers
         #endregion
 
         [HttpPost("ChatBot", Name = "ChatBot")]
-        public IActionResult ChatBot(WhatsAppBotRequest req)
+        public async Task<IActionResult> ChatBot(WhatsAppBotRequest req)
         {
             try
             {
@@ -54,7 +55,7 @@ namespace TradeWeb.API.Controllers
                 {
                     objUtility.CheckSP("ChatBot");
                 }
-                var getData = _whatsAppRepository.ChatBot(req);
+                var getData = await _whatsAppRepository.ChatBot(req);
                 if (getData != null)
                 {
                     return Ok(JsonConvert.SerializeObject(getData, Formatting.Indented));
