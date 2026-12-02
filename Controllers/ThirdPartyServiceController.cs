@@ -414,6 +414,137 @@ namespace TradeWeb.API.Controllers
         }
 
 
+        /// <summary>
+        /// Same as UploadMultiPartImage, but accepts any file type.
+        /// The file part's Content-Type is resolved from the FileName extension
+        /// (falls back to application/octet-stream when the extension is unknown).
+        /// </summary>
+        [HttpPost("UploadMultiPartAnyFile", Name = "UploadMultiPartAnyFile")]
+        public IActionResult UploadMultiPartAnyFile([FromBody] ThirdPartyServiceMultiPartModel fModel)
+        {
+            object outPut = null;
+            string modelJson = JsonConvert.SerializeObject(fModel);
+            var desJsoj = JsonConvert.DeserializeObject<dynamic>(modelJson.ToString());
+            desJsoj["Request"] = JsonConvert.DeserializeObject<dynamic>(fModel.Request.ToString());
+            string JsonString = JsonConvert.SerializeObject(desJsoj);
+
+            LogInfo.WriteErrorLog("ThirdPartyServiceController,UploadMultiPartAnyFile  :: JsonString Exist!!");
+            try
+            {
+                string url = fModel.APIURL ?? "";
+                string apiCallingType = fModel.APICallingType ?? "";
+                string authKey = fModel.AuthKey ?? "";
+                string fileType = fModel.FileType ?? "";
+                string file = fModel.File ?? "";
+                string fileName = fModel.FileName ?? "";
+                string fileFormat = fModel.FileFormat ?? "";
+
+                if (fileType.ToUpper() == "PDF")
+                {
+                    fileType = "document";
+                }
+
+                using (var httpClient = new HttpClient())
+                {
+                    httpClient.DefaultRequestHeaders.ExpectContinue = true;
+                    using (var request = new HttpRequestMessage(new HttpMethod(apiCallingType), url))
+                    {
+                        if (authKey != "")
+                        {
+                            request.Headers.Add("Authorization", authKey);
+                        }
+
+                        #region Add Headers Dynamically
+
+                        List<GetInputModel> headerFields = fModel.FieldsForHeader;
+                        if (headerFields != null && headerFields.Count > 0)
+                        {
+                            foreach (GetInputModel model in headerFields)
+                            {
+                                request.Headers.Add(model.Key, model.Value);
+                            }
+                        }
+
+                        #endregion
+
+                        #region Multi Part Logic
+
+                        byte[] fileBytes = null;
+                        if (fileFormat.ToUpper() == "PATH")
+                        {
+                            fileBytes = System.IO.File.ReadAllBytes(file);
+                        }
+                        else if (fileFormat.ToUpper() == "BASE64")
+                        {
+                            fileBytes = System.Convert.FromBase64String(file);
+                        }
+
+                        // Resolve MIME type from the file extension instead of forcing application/pdf
+                        var mimeProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+                        if (!mimeProvider.TryGetContentType(fileName, out string mimeType))
+                        {
+                            mimeType = "application/octet-stream";
+                        }
+
+                        var multipartContent = new MultipartFormDataContent();
+                        var fileContent = new ByteArrayContent(fileBytes);
+                        fileContent.Headers.ContentType = new MediaTypeHeaderValue(mimeType);
+                        // Quoted name/filename without "filename*" so strict servers (e.g. ColdFusion) read the file field and name correctly
+                        fileContent.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data")
+                        {
+                            Name = "\"" + fileType + "\"",
+                            FileName = "\"" + fileName + "\""
+                        };
+                        multipartContent.Add(fileContent);
+                        multipartContent.Add(new StringContent(fileName), "name");
+                        multipartContent.Add(new StringContent(""), "password");
+
+                        #endregion
+
+                        request.Content = multipartContent;
+                        var response = httpClient.SendAsync(request).Result;
+                        string content = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            LogInfo.WriteErrorLog("UploadMultiPartAnyFile Error code: " + response.StatusCode + " -> " + content);
+                        }
+                        content = content.Replace("'", "''");
+                        try
+                        {
+                            if (!string.IsNullOrWhiteSpace(content))
+                            {
+                                var json = JsonConvert.DeserializeObject(content).ToString();
+                                outPut = json;
+                                return Ok(outPut);
+                            }
+                            else
+                            {
+                                return Ok(outPut);
+                            }
+                        }
+                        catch (JsonReaderException)
+                        {
+                            outPut = content;
+                            return Ok(outPut);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                outPut = ex.ToString();
+                LogInfo.WriteErrorLog(ex.ToString());
+                return Ok(outPut);
+            }
+            finally
+            {
+                #region Insert Service Response in tbl_GenericAPILog
+                _objUtility.InsertThirdPartyServiceData(fModel, JsonString, outPut == null ? "" : outPut.ToString());
+                #endregion
+            }
+        }
+
+
         //[Authorize(AuthenticationSchemes = "Bearer")]
         [HttpPost("Base64FromUrl", Name = "Base64FromUrl")]
         public async Task<IActionResult> Base64FromUrl([FromBody] SingleVlaueParam fileUrl)
