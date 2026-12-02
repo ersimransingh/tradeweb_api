@@ -1280,6 +1280,15 @@ namespace TradeWeb.API.Models
         public string APIVendorName { get; set; }
     }
 
+    /// <summary>
+    /// Used by UploadMultiPartAnyFile. Same as ThirdPartyServiceMultiPartModel plus Data,
+    /// which carries the file content as JSON when FileFormat = "DATA".
+    /// </summary>
+    public class ThirdPartyServiceMultiPartAnyFileModel : ThirdPartyServiceMultiPartModel
+    {
+        public object Data { get; set; } //JSON array of objects / array of arrays / plain string (used when FileFormat = DATA)
+    }
+
     public class GetInputModel
     {
         public string Key { get; set; }

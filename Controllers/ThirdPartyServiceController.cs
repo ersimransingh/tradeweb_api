@@ -16,6 +16,7 @@ using System.Diagnostics;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 using System.IO.Compression;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -411,6 +412,244 @@ namespace TradeWeb.API.Controllers
                 _objUtility.InsertThirdPartyServiceData(fModel, JsonString, outPut == null ? "" : outPut.ToString()); //changeit
                 #endregion
             }
+        }
+
+
+        /// <summary>
+        /// Same as UploadMultiPartImage, but accepts any file type.
+        /// The file part's Content-Type is resolved from the FileName extension
+        /// (falls back to application/octet-stream when the extension is unknown).
+        /// </summary>
+        [HttpPost("UploadMultiPartAnyFile", Name = "UploadMultiPartAnyFile")]
+        public IActionResult UploadMultiPartAnyFile([FromBody] ThirdPartyServiceMultiPartAnyFileModel fModel)
+        {
+            object outPut = null;
+            string modelJson = JsonConvert.SerializeObject(fModel);
+            var desJsoj = JsonConvert.DeserializeObject<dynamic>(modelJson.ToString());
+            desJsoj["Request"] = JsonConvert.DeserializeObject<dynamic>(fModel.Request.ToString());
+            if (fModel.Data != null)
+            {
+                desJsoj["Data"] = ParseJsonRaw(fModel.Data.ToString());
+            }
+            string JsonString = JsonConvert.SerializeObject(desJsoj);
+
+            LogInfo.WriteErrorLog("ThirdPartyServiceController,UploadMultiPartAnyFile  :: JsonString Exist!!");
+            try
+            {
+                string url = fModel.APIURL ?? "";
+                string apiCallingType = fModel.APICallingType ?? "";
+                string authKey = fModel.AuthKey ?? "";
+                string fileType = fModel.FileType ?? "";
+                string file = fModel.File ?? "";
+                string fileName = fModel.FileName ?? "";
+                string fileFormat = fModel.FileFormat ?? "";
+
+                if (fileType.ToUpper() == "PDF")
+                {
+                    fileType = "document";
+                }
+
+                using (var httpClient = new HttpClient())
+                {
+                    httpClient.DefaultRequestHeaders.ExpectContinue = true;
+                    using (var request = new HttpRequestMessage(new HttpMethod(apiCallingType), url))
+                    {
+                        if (authKey != "")
+                        {
+                            request.Headers.Add("Authorization", authKey);
+                        }
+
+                        #region Add Headers Dynamically
+
+                        List<GetInputModel> headerFields = fModel.FieldsForHeader;
+                        if (headerFields != null && headerFields.Count > 0)
+                        {
+                            foreach (GetInputModel model in headerFields)
+                            {
+                                request.Headers.Add(model.Key, model.Value);
+                            }
+                        }
+
+                        #endregion
+
+                        #region Multi Part Logic
+
+                        byte[] fileBytes = null;
+                        if (fileFormat.ToUpper() == "PATH")
+                        {
+                            fileBytes = System.IO.File.ReadAllBytes(file);
+                        }
+                        else if (fileFormat.ToUpper() == "BASE64")
+                        {
+                            fileBytes = System.Convert.FromBase64String(file);
+                        }
+                        else if (fileFormat.ToUpper() == "DATA")
+                        {
+                            // Build the file in the backend from JSON data (Data, or File holding JSON text)
+                            string dataJson = fModel.Data != null ? fModel.Data.ToString() : file;
+                            fileBytes = BuildFileBytesFromData(dataJson);
+                        }
+
+                        // Resolve MIME type from the file extension instead of forcing application/pdf
+                        var mimeProvider = new Microsoft.AspNetCore.StaticFiles.FileExtensionContentTypeProvider();
+                        if (!mimeProvider.TryGetContentType(fileName, out string mimeType))
+                        {
+                            mimeType = "application/octet-stream";
+                        }
+
+                        var multipartContent = new MultipartFormDataContent();
+                        var fileContent = new ByteArrayContent(fileBytes);
+                        fileContent.Headers.ContentType = new MediaTypeHeaderValue(mimeType);
+                        // Quoted name/filename without "filename*" so strict servers (e.g. ColdFusion) read the file field and name correctly
+                        fileContent.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data")
+                        {
+                            Name = "\"" + fileType + "\"",
+                            FileName = "\"" + fileName + "\""
+                        };
+                        multipartContent.Add(fileContent);
+                        multipartContent.Add(new StringContent(fileName), "name");
+                        multipartContent.Add(new StringContent(""), "password");
+
+                        #endregion
+
+                        request.Content = multipartContent;
+                        var response = httpClient.SendAsync(request).Result;
+                        string content = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                        if (!response.IsSuccessStatusCode)
+                        {
+                            LogInfo.WriteErrorLog("UploadMultiPartAnyFile Error code: " + response.StatusCode + " -> " + content);
+                        }
+                        content = content.Replace("'", "''");
+                        try
+                        {
+                            if (!string.IsNullOrWhiteSpace(content))
+                            {
+                                var json = JsonConvert.DeserializeObject(content).ToString();
+                                outPut = json;
+                                return Ok(outPut);
+                            }
+                            else
+                            {
+                                return Ok(outPut);
+                            }
+                        }
+                        catch (JsonReaderException)
+                        {
+                            outPut = content;
+                            return Ok(outPut);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                outPut = ex.ToString();
+                LogInfo.WriteErrorLog(ex.ToString());
+                return Ok(outPut);
+            }
+            finally
+            {
+                #region Insert Service Response in tbl_GenericAPILog
+                _objUtility.InsertThirdPartyServiceData(fModel, JsonString, outPut == null ? "" : outPut.ToString());
+                #endregion
+            }
+        }
+
+        /// <summary>
+        /// Parses JSON keeping values exactly as sent (no date conversion, decimals keep trailing zeros).
+        /// </summary>
+        private static JToken ParseJsonRaw(string json)
+        {
+            using (var reader = new JsonTextReader(new StringReader(json ?? ""))
+            {
+                DateParseHandling = DateParseHandling.None,
+                FloatParseHandling = FloatParseHandling.Decimal
+            })
+            {
+                return JToken.ReadFrom(reader);
+            }
+        }
+
+        /// <summary>
+        /// Builds comma-delimited file content (UTF-8, no BOM) from JSON data:
+        ///  - array of objects  -> header row (keys) + one row per object
+        ///  - array of arrays   -> one row per inner array, no header
+        ///  - string            -> written as-is
+        /// </summary>
+        private static byte[] BuildFileBytesFromData(string dataJson)
+        {
+            if (string.IsNullOrWhiteSpace(dataJson))
+            {
+                throw new ArgumentException("Data is required when FileFormat is DATA.");
+            }
+
+            JToken token;
+            try
+            {
+                token = ParseJsonRaw(dataJson);
+            }
+            catch (JsonReaderException)
+            {
+                // Not JSON - treat as raw file text
+                return new UTF8Encoding(false).GetBytes(dataJson);
+            }
+
+            var sb = new StringBuilder();
+            if (token.Type == JTokenType.String)
+            {
+                sb.Append(token.Value<string>());
+            }
+            else if (token is JArray rows)
+            {
+                if (rows.Count > 0 && rows[0].Type == JTokenType.Object)
+                {
+                    // Header = union of keys in order of first appearance
+                    var headers = new List<string>();
+                    foreach (var row in rows.OfType<JObject>())
+                    {
+                        foreach (var prop in row.Properties())
+                        {
+                            if (!headers.Contains(prop.Name)) headers.Add(prop.Name);
+                        }
+                    }
+                    sb.Append(string.Join(",", headers.Select(CsvEscape))).Append("\r\n");
+                    foreach (var row in rows.OfType<JObject>())
+                    {
+                        sb.Append(string.Join(",", headers.Select(h => CsvEscape(CsvValue(row[h]))))).Append("\r\n");
+                    }
+                }
+                else
+                {
+                    foreach (var row in rows)
+                    {
+                        IEnumerable<JToken> cells = row is JArray arr ? arr : new[] { row };
+                        sb.Append(string.Join(",", cells.Select(c => CsvEscape(CsvValue(c))))).Append("\r\n");
+                    }
+                }
+            }
+            else
+            {
+                throw new ArgumentException("Data must be a JSON array (of objects or arrays) or a string when FileFormat is DATA.");
+            }
+
+            return new UTF8Encoding(false).GetBytes(sb.ToString());
+        }
+
+        private static string CsvValue(JToken t)
+        {
+            if (t == null || t.Type == JTokenType.Null || t.Type == JTokenType.Undefined) return "";
+            if (t is JValue v) return Convert.ToString(v.Value, System.Globalization.CultureInfo.InvariantCulture);
+            return t.ToString(Formatting.None);
+        }
+
+        private static string CsvEscape(string s)
+        {
+            s = s ?? "";
+            if (s.IndexOfAny(new[] { ',', '"', '\r', '\n' }) >= 0)
+            {
+                return "\"" + s.Replace("\"", "\"\"") + "\"";
+            }
+            return s;
         }
 
 
