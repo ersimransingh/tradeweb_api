@@ -1569,6 +1569,13 @@ namespace TradeWeb.API.Controllers
                             return Ok(JsonConvert.SerializeObject(new CrossNetCommonModel { success = false, message = "", data = dsRes, datarows = new List<string>() { "1" } }, Formatting.Indented));
                         }
 
+                        if (strModuleName.ToUpper() == "CROSSNET" && strFunctionName.ToUpper() == "REJECTEDMAILSETTINGSSAVE")
+                        {
+                            var pageKey = Encoding.UTF8.GetBytes(objUtility.Decrypt(_configuration["epwdKey"]));
+                            HttpContext.RequestServices.GetRequiredService<RejectedMailService>()
+                                .PrepareSettings(xml, sent => DecryptStringFromBytes(Convert.FromBase64String(sent), pageKey, pageKey));
+                        }
+
                         var filterxml = xml.GetElementsByTagName("X_Filter")[0]?.InnerXml;
                         XDocument xdoc = XDocument.Parse($"<root>{filterxml}</root>");
                         if (companyCode != "")
@@ -2082,7 +2089,8 @@ namespace TradeWeb.API.Controllers
         private static readonly HashSet<string> BatchBlockedOptions = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "ADD", "EDIT", "DELETE", "CHANGEPASSWORD", "VALIDATEPASSWORD", "SENDOTP", "VERIFYOTP",
-            "GETAGREEMENT", "GETSIGNATURE", "ENCRYPTDATA", "GENERATEPDF", "TYPSTMAIL"
+            "GETAGREEMENT", "GETSIGNATURE", "ENCRYPTDATA", "GENERATEPDF", "TYPSTMAIL",
+            "REJECTEDMAILFETCH", "REJECTEDMAILSETTINGSSAVE"
         };
 
         /// <summary>
@@ -4149,6 +4157,20 @@ namespace TradeWeb.API.Controllers
                 data = ds,
                 datarows = new List<string> { dt.Rows.Count.ToString() }
             }, Formatting.Indented));
+        }
+
+        /// <summary>
+        /// Reads bounced mails from the POP3 mailbox. Called by stpr_RejectedMailManagement (Option RejectedMailFetch), which has
+        /// no login token: the one-time FetchId it just stored is the permission, and the mails go to the table, not to the response.
+        /// </summary>
+        [AllowAnonymous]
+        [HttpPost, Route("FetchRejectedMail")]
+        [Consumes("application/json")]
+        public async Task<IActionResult> FetchRejectedMail([FromBody] FetchRejectedMailRequest request, [FromServices] RejectedMailService service)
+        {
+            if (request == null || request.FetchId == Guid.Empty || !await service.FetchAsync(request.FetchId))
+                return NotFound(Reply(false, "Fetch request not found"));
+            return Ok(Reply(true, "Completed"));
         }
 
         private static string Reply(bool ok, string msg) =>

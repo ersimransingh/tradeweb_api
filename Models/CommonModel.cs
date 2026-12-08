@@ -265,6 +265,11 @@ namespace TradeWeb.API.Models
         public string UserId { get; set; }
     }
 
+    public class FetchRejectedMailRequest
+    {
+        public Guid FetchId { get; set; }
+    }
+
     public class DionSSOResponse
     {
         public string d { get; set; }
