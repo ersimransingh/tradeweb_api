@@ -92,6 +92,7 @@ namespace TradeWeb.API
             services.AddScoped<DigitalEmailService>();                 // scoped, not singleton
             services.AddSingleton(Channel.CreateUnbounded<DigitalEmailJob>());
             services.AddHostedService<DigitalEmailWorker>();
+            services.AddScoped<RejectedMailService>();
 
             services.Configure<RequestLocalizationOptions>(
                 options =>
