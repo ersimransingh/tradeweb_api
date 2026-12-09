@@ -66,7 +66,7 @@ namespace TradeWeb.API.Controllers
             var userId = userInfo?.Username;
             var role = userInfo?.Role;
 
-            if (_expectedRole == "TradeWeb" && role != "EstroWeb" && role != "Admin" && role != "Branch")
+            if (_expectedRole == "TradeWeb" && role != "EstroWeb" && role != "Admin" && role != "Branch" && role != "CrossNet")
             {
                 await next(); // Skip validation and continue
                 return;
@@ -3706,7 +3706,7 @@ namespace TradeWeb.API.Controllers
                                     }
                                 }
 
-                                if (objUtility.mfnGetSysSplFeature("RKC") || objUtility.mfnGetSysSplFeature("RKM") || objUtility.mfnGetSysSplFeature("CKC"))
+                                if (Product == "T" && objUtility.mfnGetSysSplFeature("RKC") || objUtility.mfnGetSysSplFeature("RKM") || objUtility.mfnGetSysSplFeature("CKC"))
                                 {
                                     string strDPParamName = "ReKYC";
                                     string strDPParamDBDate = objUtility.GetWebParameter(strDPParamName + "DBDT");
@@ -3745,7 +3745,14 @@ namespace TradeWeb.API.Controllers
                                 DataTable dtTemp = objUtility.OpenDataTable(strsql);
                                 if (Convert.ToInt16(dtTemp.Rows[0][0].ToString()) == 0)
                                 {
-                                    objUtility.ExecuteCommonSP("stp_GenerateAccessRights", new Dictionary<string, string>());
+                                    if (Product == "T")
+                                    {
+                                        objUtility.ExecuteCommonSP("stp_GenerateAccessRights", new Dictionary<string, string>());
+                                    }
+                                    else if (Product == "C")
+                                    {
+                                        objUtility.ExecuteCommonSP("stp_CrossGenerateAccessRights", new Dictionary<string, string>());
+                                    }
                                 }
                             }
 
@@ -4150,6 +4157,66 @@ namespace TradeWeb.API.Controllers
                 datarows = new List<string> { dt.Rows.Count.ToString() }
             }, Formatting.Indented));
         }
+
+        /*[HttpGet, Route("EncryptDecryptSP")]
+        public async Task<IActionResult> EncryptDecryptSP([FromQuery] string paramCode, [FromQuery] string mode, [FromQuery] string encKey, [FromQuery] string encIV)
+        {
+            if (string.IsNullOrWhiteSpace(paramCode))
+                return BadRequest("paramCode is required.");
+
+            bool isEncrypt = string.Equals(mode, "encrypt", StringComparison.OrdinalIgnoreCase);
+            bool isDecrypt = string.Equals(mode, "decrypt", StringComparison.OrdinalIgnoreCase);
+            if (!isEncrypt && !isDecrypt)
+                return BadRequest("mode must be 'encrypt' or 'decrypt'.");
+
+            // Same location as old code: <current dir>\SQL\<paramCode>.sql
+            // Path.GetFileName blocks ..\ and absolute paths
+            string safeCode = Path.GetFileName(paramCode);
+            string strPath = Path.Combine(Directory.GetCurrentDirectory(), "SQL", safeCode + ".sql");
+
+            if (!System.IO.File.Exists(strPath))
+                return NotFound($"File '{safeCode}.sql' not found.");
+
+            // Same key/IV as old code (16 bytes each => AES-128)
+            byte[] key = Encoding.UTF8.GetBytes(encKey); //5F4E3D2C1B0A9876
+            byte[] iv = Encoding.UTF8.GetBytes(encIV); //7A6B5C4D3E2F1A09
+
+            try
+            {
+                string strFileText = await System.IO.File.ReadAllTextAsync(strPath, Encoding.UTF8);
+                if (string.IsNullOrWhiteSpace(strFileText))
+                    return BadRequest("File is empty.");
+
+                using Aes aes = Aes.Create();
+                aes.Key = key;
+
+                if (isEncrypt)
+                {
+                    // plain SQL text -> AES-CBC/PKCS7 -> Base64 text
+                    byte[] encrypted = aes.EncryptCbc(Encoding.UTF8.GetBytes(strFileText), iv);
+                    string strEnc = Convert.ToBase64String(encrypted);
+
+                    return File(Encoding.UTF8.GetBytes(strEnc), "text/plain", safeCode + ".sql");
+                }
+                else
+                {
+                    // Base64 text -> bytes -> AES decrypt -> plain SQL text
+                    byte[] cipherBytes = Convert.FromBase64String(strFileText.Trim());
+                    byte[] decrypted = aes.DecryptCbc(cipherBytes, iv);
+                    string sqlScript = Encoding.UTF8.GetString(decrypted);
+
+                    return Content(sqlScript, "text/plain", Encoding.UTF8);
+                }
+            }
+            catch (FormatException)
+            {
+                return BadRequest("File content is not valid Base64.");
+            }
+            catch (CryptographicException)
+            {
+                return BadRequest("Crypto operation failed. The file is not valid encrypted data.");
+            }
+        }*/
 
         private static string Reply(bool ok, string msg) =>
             JsonConvert.SerializeObject(new CrossNetCommonModel { success = ok, message = msg }, Formatting.Indented);

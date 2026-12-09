@@ -1,4 +1,6 @@
 ﻿using ClosedXML.Excel;
+using iTextSharp.text;
+using iTextSharp.text.pdf;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
@@ -27,12 +29,10 @@ using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
 using TradeWeb.API.Models;
+using TradeWeb.API.QuestPdfServicesClass;
 using TradeWeb.Service;
 using static TradeWeb.API.Startup;
 using Formatting = Newtonsoft.Json.Formatting;
-using TradeWeb.API.QuestPdfServicesClass;
-using iTextSharp.text;
-using iTextSharp.text.pdf;
 
 
 namespace TradeWeb.API.Repository
@@ -451,8 +451,9 @@ namespace TradeWeb.API.Repository
                 }
             }
 
+            bool blnSplRights = role == "Branch" && Convert.ToInt16(objUtility.fnFireQueryTradeWeb("sysobjects a,syscolumns b", "count(0)", "a.id=b.id and b.name = 'um_specialrights' and a.name", "user_master", true)) > 0;
             string qury = "select um_user_id UserCode, um_user_name UserName, um_passwd, 'branch' UserType, ";
-            if (role == "Branch")
+            if (blnSplRights)
             {
                 qury += " um_specialrights, ";
             }
@@ -486,7 +487,7 @@ namespace TradeWeb.API.Repository
                             strReportUser = objUtility.GetWebParameter("ReportUser");
                         }
 
-                        if (role == "Branch")
+                        if (blnSplRights)
                         {
                             Dt.Rows[0]["UserAccess"] = objUtility.GetUserAccess(Dt.Rows[0]["um_specialrights"].ToString().Trim());
                         }
@@ -502,7 +503,7 @@ namespace TradeWeb.API.Repository
                         Dt.Columns.Remove("um_passwd");
                         Dt.Columns.Remove("Um_Locked");
                         Dt.Columns.Remove("um_status");
-                        if (role == "Branch")
+                        if (blnSplRights)
                         {
                             Dt.Columns.Remove("um_specialrights");
                         }
@@ -3696,10 +3697,117 @@ namespace TradeWeb.API.Repository
                                              product, icpv, feature, "Y");
                             }
                         }
-                        catch (WebException)
+                        catch (HttpRequestException)
                         {
                             return returnJson.ConvertDataIntoJson(false, (int)HttpStatusCode.OK, "Token has Expired", returnDt, "");
                         }
+                    }
+                }
+
+                //// For RupeeSeed   *** Using Query string with userID, sessionID 
+                string strRupSedSSO2 = objUtility.GetWebParameter("SSOURLRupSed2");
+                if (strRupSedSSO2 != "")
+                {
+                    string strEntityId = objUtility.mfnReplaceForSQLInjection(UserID);
+                    string strSession = objUtility.mfnReplaceForSQLInjection(SessionId);
+
+                    string strTokenId = "";
+                    try
+                    {
+                        string b64 = (strSession ?? "").Trim()
+                                        .Replace(' ', '+')   // '+' turns into space when passed via URL/query string
+                                        .Replace('-', '+')   // handle URL-safe Base64
+                                        .Replace('_', '/');
+
+                        // restore missing padding
+                        switch (b64.Length % 4)
+                        {
+                            case 2: b64 += "=="; break;
+                            case 3: b64 += "="; break;
+                        }
+
+                        strTokenId = Encoding.UTF8.GetString(Convert.FromBase64String(b64));
+                        strTokenId = objUtility.mfnReplaceForSQLInjection(strTokenId);
+                    }
+                    catch (FormatException)
+                    {
+                        return returnJson.ConvertDataIntoJson(false, (int)HttpStatusCode.OK,
+                            "Invalid token format", returnDt, "");
+                    }
+
+                    if (!string.IsNullOrEmpty(strEntityId) && !string.IsNullOrEmpty(strTokenId))
+                    {
+                        JObject jObj = new()
+                        {
+                            new JProperty("entity_id", strEntityId),
+                            new JProperty("source", "W"),
+                            new JProperty("token_id", strTokenId)
+                        };
+                        string strJson = jObj.ToString();
+
+                        strSSOLog = "Request : " + strJson;
+
+                        string result = "";
+                        var sw = System.Diagnostics.Stopwatch.StartNew();
+                        try
+                        {
+                            using var httpClient = new HttpClient();
+                            httpClient.Timeout = TimeSpan.FromSeconds(30);
+
+                            var content = new StringContent(strJson, Encoding.UTF8, "application/json");
+                            var ssoResponse = await httpClient.PostAsync(strRupSedSSO2, content);
+                            result = await ssoResponse.Content.ReadAsStringAsync();
+
+                            sw.Stop();
+                            strSSOLog += Environment.NewLine
+                                      + "URL : " + strRupSedSSO2 + Environment.NewLine
+                                      + "Status : " + (int)ssoResponse.StatusCode + " " + ssoResponse.StatusCode + Environment.NewLine
+                                      + "Time : " + sw.ElapsedMilliseconds + " ms" + Environment.NewLine
+                                      + "Response : " + result;
+                        }
+                        catch (Exception ex)
+                        {
+                            sw.Stop();
+                            strSSOLog += Environment.NewLine
+                                      + "URL : " + strRupSedSSO2 + Environment.NewLine
+                                      + "Time : " + sw.ElapsedMilliseconds + " ms" + Environment.NewLine
+                                      + "Error : " + ex;   // full exception, includes the inner exception and stack trace
+
+                            return returnJson.ConvertDataIntoJson(false, (int)HttpStatusCode.OK,
+                                "Token has Expired - " + ex.Message, returnDt, "");
+                        }
+
+                        string strStatus = "", strErrorCode = "", strMessage = "Token has Expired";
+                        try
+                        {
+                            JObject jResult = JObject.Parse(result);
+                            strStatus = (string)jResult["status"] ?? "";
+                            strErrorCode = (string)jResult["error_code"] ?? "";
+                            if (!string.IsNullOrEmpty((string)jResult["message"]))
+                                strMessage = (string)jResult["message"];
+                        }
+                        catch (Exception ex)
+                        {
+                            return returnJson.ConvertDataIntoJson(false, (int)HttpStatusCode.OK,
+                                "Invalid SSO response - " + ex.Message, returnDt, "");
+                        }
+
+                        if (strStatus.Equals("success", StringComparison.OrdinalIgnoreCase)
+                            && strErrorCode == "RS-0504")
+                        {
+                            var loginResponse = await Login(strEntityId, password, epassword, key, loginAs, product, icpv, feature, "Y");
+                            return loginResponse;
+                        }
+                        else
+                        {
+                            return returnJson.ConvertDataIntoJson(false, (int)HttpStatusCode.OK,
+                                strMessage, returnDt, "");
+                        }
+                    }
+                    else
+                    {
+                        return returnJson.ConvertDataIntoJson(false, (int)HttpStatusCode.OK,
+                            "Invalid SSO request", returnDt, "");
                     }
                 }
 
@@ -4293,13 +4401,33 @@ namespace TradeWeb.API.Repository
             {
                 if (!string.IsNullOrWhiteSpace(strSSOLog))
                 {
-                    using (SqlConnection conn = new SqlConnection(connetionString))
-                    {
-                        conn.Open();
-                        objUtility.InsertLog(0, "TradeWebSSOFinal", "", strSSOLog, "", "", "", conn);
-                    }
+                    string logText = strSSOLog;
+                    LogSsoAsync(connetionString, "TradeWebSSOFinal", "", request: logText);
                 }
             }
+        }
+
+        private void LogSsoAsync(string connectionString, string source, string requestId,
+                         string request = "", string response = "", string exception = "")
+        {
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    using var conn = new SqlConnection(connectionString);
+                    conn.Open();
+                    objUtility.InsertLog(
+                        0,
+                        source ?? "",
+                        requestId ?? "",
+                        request ?? "",
+                        response ?? "",
+                        exception ?? "",
+                        "",
+                        conn);
+                }
+                catch { /* logging must never break login */ }
+            });
         }
 
         private static string DecryptStringFromBytes(byte[] cipherText, byte[] key, byte[] iv)
@@ -4442,7 +4570,7 @@ namespace TradeWeb.API.Repository
                 expires: DateTime.UtcNow.AddMinutes(tokenExpTime),
                 signingCredentials: credentials);
 
-            if (userInfo.role == "Branch")
+            if (userInfo.role == "Branch" || userInfo.role == "CrossNet")
             {
                 _tokenStore.StoreToken(userInfo.username, new JwtSecurityTokenHandler().WriteToken(token));
             }

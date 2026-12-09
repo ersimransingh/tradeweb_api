@@ -396,4 +396,26 @@ namespace TradeWeb.API.Models
         public string clientCode { get; set; }
         public string refNo { get; set; }
     }
+
+    public class UCC_CheckSum
+    {
+        public object jsonData { get; set; }
+        public string publicKey { get; set; }
+    }
+
+    public class FileHashRequest
+    {
+        public string File { get; set; }
+    }
+
+    public class NsdlEncryptRequest 
+    { 
+        public string Payload { get; set; } 
+    }
+
+    public class NsdlDecryptRequest 
+    { 
+        public string TxnReqRef { get; set; } 
+        public string EncryptedPayload { get; set; } 
+    }
 }

@@ -6,6 +6,10 @@ using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Org.BouncyCastle.Crypto;
+using Org.BouncyCastle.Crypto.Engines;
+using Org.BouncyCastle.Crypto.Modes;
+using Org.BouncyCastle.Crypto.Parameters;
 using QuestPDF.Fluent;
 using QuestPDF.Infrastructure;
 using Renci.SshNet;
@@ -32,7 +36,6 @@ using TradeWeb.API.Models;
 using TradeWeb.API.QuestPdfTemplates;
 using TradeWeb.API.Repository;
 using TradeWeb.API.Service;
-
 //using TradeWeb.API.Service;
 using TradeWeb.Service;
 
@@ -1649,6 +1652,583 @@ namespace TradeWeb.API.Controllers
             }
         }
 
+        [HttpPost("UccCheckSum", Name = "UccCheckSum")]
+        public IActionResult UccCheckSum([FromBody] UCC_CheckSum request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            try
+            {
+                string strSHA = SHA256Encode(request.jsonData.ToString());
+
+                string rtnCheckSum = RSAEncrypt(request.publicKey.ToString(), strSHA);
+                return Ok(new { status = true, checkSum = rtnCheckSum });
+            }
+            catch (Exception ex)
+            {
+                LogInfo.WriteErrorLog(ex.ToString());
+                return Ok(new { status = false, error = ex.Message.ToString() });
+            }
+        }
+
+        [HttpPost("ComputeHash", Name = "ComputeHash")]
+        public IActionResult ComputeHash([FromBody] FileHashRequest request)
+        {
+            if (request == null || string.IsNullOrWhiteSpace(request.File))
+            {
+                return BadRequest(new
+                {
+                    status = false,
+                    error = "File is required."
+                });
+            }
+
+            try
+            {
+                // Convert Base64 file to original byte array
+                byte[] fileBytes = Convert.FromBase64String(request.File);
+
+                // Generate SHA-256 hash
+                byte[] hashBytes;
+
+                using (SHA256 sha256 = SHA256.Create())
+                {
+                    hashBytes = sha256.ComputeHash(fileBytes);
+                }
+
+                // Convert hash to hexadecimal
+                StringBuilder builder = new StringBuilder();
+
+                foreach (byte b in hashBytes)
+                {
+                    builder.Append(b.ToString("x2"));
+                }
+
+                string fileComputeHash = builder.ToString();
+
+                return Ok(new
+                {
+                    status = true,
+                    data = fileComputeHash
+                });
+            }
+            catch (FormatException)
+            {
+                return BadRequest(new
+                {
+                    status = false,
+                    error = "Invalid Base64 file."
+                });
+            }
+            catch (Exception ex)
+            {
+                try
+                {
+                    string connetionString = _objUtility.GetConnectionStr();
+                    using (Microsoft.Data.SqlClient.SqlConnection conn = new Microsoft.Data.SqlClient.SqlConnection(connetionString))
+                    {
+                        conn.Open();
+                        _objUtility.InsertLog(0, "TradeWeb", "", "File received. Base64 length: " + (request.File?.Length ?? 0), "", ex.ToString(), "", conn);
+                    }
+                }
+                catch (Exception)
+                {
+
+                }
+                return StatusCode(500, new
+                {
+                    status = false,
+                    error = "Error while generating file hash."
+                });
+            }
+        }
+
+        [HttpPost("EncryptFile", Name = "EncryptFile")]
+        public async Task<IActionResult> EncryptFile()
+        {
+            string fileName = "";
+            string strImgFileBase64 = "";
+            string strImgFileName = "";
+            string zipFilePath = "";
+            string strError = "";
+            string zipFileName = "";
+
+            string exeFolder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "EXE");
+            string encryptedFolder = Path.Combine(exeFolder, Guid.NewGuid().ToString("N"));
+
+            Directory.CreateDirectory(encryptedFolder);
+
+            // Read raw body manually and deserialize with Newtonsoft
+            using var reader = new StreamReader(Request.Body);
+            string rawBody = await reader.ReadToEndAsync();
+
+            CrossNetCommonModel request;
+            try
+            {
+                request = JsonConvert.DeserializeObject<CrossNetCommonModel>(rawBody);
+            }
+            catch (Newtonsoft.Json.JsonException ex)
+            {
+                strError = $"Invalid JSON: {ex.Message}";
+
+                return BadRequest(new
+                {
+                    status = false,
+                    error = "Invalid JSON"
+                });
+            }
+
+            if (request?.data == null
+                || !request.data.Tables.Contains("rs0")
+                || request.data.Tables["rs0"].Rows.Count == 0
+                || !request.data.Tables.Contains("rs1")
+                || request.data.Tables["rs1"].Rows.Count == 0)
+            {
+                strError = "Invalid request";
+                return BadRequest(new { status = false, error = "Invalid request" });
+            }
+
+            DataRow rs1Row = request.data.Tables["rs1"].Rows[0];
+
+            fileName = rs1Row["DataFileName"] as string;
+            //strImgFileBase64 = rs1Row["ImageFile"] as string;
+            //strImgFileName = rs1Row["ImageFileName"] as string;
+            //zipFileName = rs1Row["ZIPFileName"] as string;
+
+            DataTable rs2Table = request.data.Tables["rs2"];
+
+            /*if (string.IsNullOrWhiteSpace(zipFileName))
+            {
+                strError = "ZIP File Name cannot be blank.";
+                return BadRequest(new
+                {
+                    status = false,
+                    error = "ZIP File Name cannot be blank."
+                });
+            }*/
+
+            DataTable rs0Table = request.data.Tables["rs0"];
+            string csvContent = ConvertDataTableToCsv(rs0Table);
+
+            if (string.IsNullOrWhiteSpace(fileName))
+            {
+                strError = "Data File Name cannot be blank.";
+
+                return BadRequest(new
+                {
+                    status = false,
+                    error = "Data File Name cannot be blank."
+                });
+            }
+
+            string safeFileName = Path.GetFileName(fileName);
+
+            string inputFile = Path.Combine(encryptedFolder, safeFileName);
+
+            await System.IO.File.WriteAllTextAsync(inputFile, csvContent, new UTF8Encoding(false));
+
+            byte[] inputFileBytes = System.IO.File.ReadAllBytes(inputFile);
+            string inputFileBase64 = Convert.ToBase64String(inputFileBytes);
+
+            // Declared at method scope so the finally block can clean it up too
+            string encryptedFile = null;
+
+            try
+            {
+                // ---------------------------------------------------------
+                // 1. Get Encrypt.exe
+                // ---------------------------------------------------------
+
+                string encryptExe = Path.Combine(
+                    AppDomain.CurrentDomain.BaseDirectory,
+                    "EXE",
+                    "Encrypt.exe");
+
+                if (!System.IO.File.Exists(encryptExe))
+                {
+                    strError = $"Encrypt.exe was not found: {encryptExe}";
+                    return StatusCode(
+                        StatusCodes.Status500InternalServerError,
+                        new { status = false, error = $"Encrypt.exe was not found" });
+                }
+
+                // ---------------------------------------------------------
+                // 2. Execute Encrypt.exe "inputFile"
+                // ---------------------------------------------------------
+
+                var psi = new ProcessStartInfo
+                {
+                    FileName = encryptExe,
+                    WorkingDirectory = encryptedFolder,
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+                psi.ArgumentList.Add(inputFile);
+
+                using (var process = new Process { StartInfo = psi })
+                {
+                    string stdErr = string.Empty;
+
+                    process.ErrorDataReceived += (sender, e) =>
+                    {
+                        if (!string.IsNullOrEmpty(e.Data))
+                        {
+                            stdErr += e.Data + Environment.NewLine;
+                        }
+                    };
+
+                    process.Start();
+
+                    process.BeginOutputReadLine();
+                    process.BeginErrorReadLine();
+
+                    bool exited = process.WaitForExit(30000);
+
+                    if (!exited)
+                    {
+                        if (!process.HasExited)
+                        {
+                            process.Kill(true);
+                        }
+
+                        throw new TimeoutException(
+                            "Encrypt.exe did not complete within the expected time.");
+                    }
+
+                    // Allow asynchronous stdout/stderr handlers to finish
+                    process.WaitForExit();
+
+                    if (process.ExitCode != 0)
+                    {
+                        throw new Exception(
+                            $"Encrypt.exe failed with exit code {process.ExitCode}. Error: {stdErr}");
+                    }
+                }
+
+                // ---------------------------------------------------------
+                // 3. Find encrypted file (exclude the input file itself)
+                // ---------------------------------------------------------
+
+                encryptedFile = Directory
+                    .GetFiles(encryptedFolder)
+                    .FirstOrDefault(file =>
+                        Path.GetFileName(file)
+                            .StartsWith(safeFileName, StringComparison.OrdinalIgnoreCase)
+                        && !string.Equals(file, inputFile, StringComparison.OrdinalIgnoreCase));
+
+                if (encryptedFile == null)
+                {
+                    strError = "File could not be encrypted.";
+                    return StatusCode(
+                        StatusCodes.Status500InternalServerError,
+                        new { status = false, error = "File could not be encrypted." });
+                }
+
+                // ---------------------------------------------------------
+                // 4. Read encrypted file
+                // ---------------------------------------------------------
+
+                //byte[] encryptedBytes = await System.IO.File.ReadAllBytesAsync(encryptedFile);
+
+                // ---------------------------------------------------------
+                // 5. Convert encrypted file to Base64
+                // ---------------------------------------------------------
+
+                //string encryptedBase64 = Convert.ToBase64String(encryptedBytes);
+
+                /*zipFileName = Path.GetFileName(zipFileName);
+
+                if (string.IsNullOrWhiteSpace(zipFileName))
+                {
+                    strError = "Invalid ZIP File Name.";
+
+                    return BadRequest(new
+                    {
+                        status = false,
+                        error = "Invalid ZIP File Name."
+                    });
+                }*/
+
+                zipFileName = Path.GetFileName(encryptedFile) + ".zip";
+
+                zipFilePath = Path.Combine(encryptedFolder, zipFileName);
+
+                // Remove any stale zip from a previous run
+                if (System.IO.File.Exists(zipFilePath))
+                {
+                    System.IO.File.Delete(zipFilePath);
+                }
+
+                using (var zipStream = new FileStream(zipFilePath, FileMode.Create))
+                using (var archive = new System.IO.Compression.ZipArchive(zipStream, System.IO.Compression.ZipArchiveMode.Create))
+                {
+                    archive.CreateEntryFromFile(encryptedFile, Path.GetFileName(encryptedFile));
+
+                    if (rs2Table != null && rs2Table.Rows.Count > 0)
+                    {
+                        foreach (DataRow rs2Row in rs2Table.Rows)
+                        {
+                            strImgFileBase64 = rs2Row["ImageFile"] as string;
+                            strImgFileName = rs2Row["ImageFileName"] as string;
+
+                            // Add image only if Base64 is not blank
+                            if (!string.IsNullOrWhiteSpace(strImgFileBase64))
+                            {
+                                if (string.IsNullOrWhiteSpace(strImgFileName))
+                                {
+                                    strError = "Image File Name cannot be blank";
+                                    return BadRequest(new { status = false, error = "Image File Name cannot be blank" });
+                                }
+
+                                strImgFileName = Path.GetFileName(strImgFileName);
+
+                                byte[] imageBytes;
+
+                                try
+                                {
+                                    imageBytes = Convert.FromBase64String(strImgFileBase64);
+                                }
+                                catch (FormatException)
+                                {
+                                    strError = "Invalid image Base64.";
+                                    return BadRequest(new
+                                    {
+                                        status = false,
+                                        error = "Invalid image Base64."
+                                    });
+                                }
+
+                                var imageEntry = archive.CreateEntry(strImgFileName);
+
+                                using (var entryStream = imageEntry.Open())
+                                {
+                                    entryStream.Write(imageBytes, 0, imageBytes.Length);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ---------------------------------------------------------
+                // 6. Convert ZIP to Base64
+                // ---------------------------------------------------------
+
+                byte[] zipBytes = await System.IO.File.ReadAllBytesAsync(zipFilePath);
+                string zipBase64 = Convert.ToBase64String(zipBytes);
+
+                return Ok(new
+                {
+                    status = true,
+                    error = "",
+                    zipFileName,
+                    zipBase64,
+                    inputFileBase64
+                });
+            }
+            catch (TimeoutException ex)
+            {
+                strError = ex.ToString();
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new
+                    {
+                        status = false,
+                        error = "File encryption timed out."
+                    });
+            }
+            catch (Exception ex)
+            {
+                strError = ex.ToString();
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    new { status = false, error = "Exception occurred" });
+            }
+            finally
+            {
+                try
+                {
+                    string connetionString = _objUtility.GetConnectionStr();
+                    using (Microsoft.Data.SqlClient.SqlConnection conn = new Microsoft.Data.SqlClient.SqlConnection(connetionString))
+                    {
+                        conn.Open();
+                        if (!string.IsNullOrWhiteSpace(strError))
+                        {
+                            _objUtility.InsertLog(0, "TradeWeb", "", "", "", strError, "", conn);
+                        }
+                    }
+                }
+                catch (Exception)
+                {
+
+                }
+
+                // Cleanup input and encrypted file after response is prepared
+
+                try
+                {
+                    if (Directory.Exists(encryptedFolder))
+                    {
+                        Directory.Delete(encryptedFolder, true);
+                    }
+                }
+                catch (Exception)
+                {
+
+                }
+            }
+        }
+
+        private static void TryDeleteFile(string? path)
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                return;
+            }
+
+            try
+            {
+                if (System.IO.File.Exists(path))
+                {
+                    System.IO.File.Delete(path);
+                }
+            }
+            catch
+            {
+                // Log if required — don't let cleanup failure affect the response
+            }
+        }
+
+        private static string ConvertDataTableToCsv(DataTable table)
+        {
+            var sb = new StringBuilder();
+
+            // Header row
+            var columnNames = table.Columns
+                .Cast<DataColumn>()
+                .Select(col => EscapeCsvField(col.ColumnName));
+            sb.AppendLine(string.Join(",", columnNames));
+
+            // Data rows
+            foreach (DataRow row in table.Rows)
+            {
+                var fields = row.ItemArray
+                    .Select(field => EscapeCsvField(field?.ToString() ?? string.Empty));
+                sb.AppendLine(string.Join(",", fields));
+            }
+
+            return sb.ToString();
+        }
+
+        private static string EscapeCsvField(string field)
+        {
+            bool needsQuoting = field.Contains(',') || field.Contains('"') || field.Contains('\n') || field.Contains('\r');
+
+            if (needsQuoting)
+            {
+                field = field.Replace("\"", "\"\""); // escape embedded quotes
+                return $"\"{field}\"";
+            }
+
+            return field;
+        }
+
+        #region NSDL MP
+        [HttpPost("NsdlEncrypt")]
+        public IActionResult NsdlEncrypt([FromBody] NsdlEncryptRequest req)
+        {
+            if (string.IsNullOrWhiteSpace(req?.Payload)) return BadRequest("Payload is required");
+
+            var aesKey = NsdlRandomBytes(32);                                   // new key per request
+            var encryptedPayload = NsdlEncryptAesGcm(req.Payload, aesKey);
+            var txnReqRef = NsdlEncryptRsa(Convert.ToBase64String(aesKey),
+                                           PublicKeyBase64);
+
+            return Ok(new { txnReqRef, encryptedPayload });
+        }
+
+        [HttpPost("NsdlDecrypt")]
+        public IActionResult NsdlDecrypt([FromBody] NsdlDecryptRequest req)
+        {
+            if (string.IsNullOrWhiteSpace(req?.TxnReqRef) || string.IsNullOrWhiteSpace(req?.EncryptedPayload))
+                return BadRequest("TxnReqRef and EncryptedPayload are required");
+
+            try
+            {
+                var base64Key = NsdlDecryptRsa(req.TxnReqRef, ClientPrivateKeyBase64);
+                var aesKey = Convert.FromBase64String(base64Key);
+                var payload = NsdlDecryptAesGcm(req.EncryptedPayload, aesKey);
+                return Ok(new { payload });
+            }
+            catch (Exception ex) when (ex is CryptographicException or FormatException or InvalidCipherTextException)
+            {
+                return BadRequest("Decryption failed");
+            }
+        }
+
+        private const int NsdlIvSize = 16, NsdlTagSize = 16;
+        private string PublicKeyBase64 = "", ClientPrivateKeyBase64 = "";
+
+        private static string NsdlEncryptAesGcm(string plain, byte[] key)
+        {
+            var iv = NsdlRandomBytes(NsdlIvSize);
+            var plainBytes = Encoding.UTF8.GetBytes(plain);
+
+            var gcm = new GcmBlockCipher(new AesEngine());
+            gcm.Init(true, new AeadParameters(new KeyParameter(key), NsdlTagSize * 8, iv));
+
+            var output = new byte[gcm.GetOutputSize(plainBytes.Length)];         // ciphertext || tag
+            var len = gcm.ProcessBytes(plainBytes, 0, plainBytes.Length, output, 0);
+            len += gcm.DoFinal(output, len);
+
+            int ctLen = len - NsdlTagSize;
+            var result = new byte[NsdlIvSize + NsdlTagSize + ctLen];
+            Buffer.BlockCopy(iv, 0, result, 0, NsdlIvSize);
+            Buffer.BlockCopy(output, ctLen, result, NsdlIvSize, NsdlTagSize);    // tag
+            Buffer.BlockCopy(output, 0, result, NsdlIvSize + NsdlTagSize, ctLen);// ciphertext
+            return Convert.ToBase64String(result);
+        }
+
+        private static string NsdlDecryptAesGcm(string b64, byte[] key)
+        {
+            var blob = Convert.FromBase64String(b64);
+            int ctLen = blob.Length - NsdlIvSize - NsdlTagSize;
+
+            var iv = blob[..NsdlIvSize];
+            var input = new byte[ctLen + NsdlTagSize];                           // BouncyCastle wants ciphertext || tag
+            Buffer.BlockCopy(blob, NsdlIvSize + NsdlTagSize, input, 0, ctLen);
+            Buffer.BlockCopy(blob, NsdlIvSize, input, ctLen, NsdlTagSize);
+
+            var gcm = new GcmBlockCipher(new AesEngine());
+            gcm.Init(false, new AeadParameters(new KeyParameter(key), NsdlTagSize * 8, iv));
+
+            var output = new byte[gcm.GetOutputSize(input.Length)];
+            var len = gcm.ProcessBytes(input, 0, input.Length, output, 0);
+            len += gcm.DoFinal(output, len);                                     // throws if the tag doesn't match
+            return Encoding.UTF8.GetString(output, 0, len);
+        }
+
+        // ---------- RSA-OAEP SHA-256 / MGF1-SHA-256 ----------
+
+        private static string NsdlEncryptRsa(string message, string publicKeyB64)
+        {
+            using var rsa = RSA.Create();
+            rsa.ImportSubjectPublicKeyInfo(Convert.FromBase64String(publicKeyB64), out _);
+            return Convert.ToBase64String(rsa.Encrypt(Encoding.UTF8.GetBytes(message), RSAEncryptionPadding.OaepSHA256));
+        }
+
+        private static string NsdlDecryptRsa(string encB64, string privateKeyB64)
+        {
+            using var rsa = RSA.Create();
+            rsa.ImportPkcs8PrivateKey(Convert.FromBase64String(privateKeyB64), out _);
+            return Encoding.UTF8.GetString(rsa.Decrypt(Convert.FromBase64String(encB64), RSAEncryptionPadding.OaepSHA256));
+        }
+
+        private static byte[] NsdlRandomBytes(int n) => RandomNumberGenerator.GetBytes(n);
+        #endregion
+
 
         #region Private methods
 
@@ -1866,6 +2446,42 @@ namespace TradeWeb.API.Controllers
             {
                 message = ex.Message;
                 return false;
+            }
+        }
+
+        private string SHA256Encode(string inputString)
+        {
+            using (SHA256 sha256 = SHA256.Create())
+            {
+                byte[] bytes = Encoding.Default.GetBytes(inputString);
+                byte[] hash = sha256.ComputeHash(bytes);
+
+                StringBuilder stringBuilder = new StringBuilder();
+
+                foreach (byte b in hash)
+                {
+                    stringBuilder.Append(b.ToString("X2"));
+                }
+
+                return stringBuilder.ToString();
+            }
+        }
+
+        private string RSAEncrypt(string publicKey, string data)
+        {
+            byte[] dataBytes = Encoding.UTF8.GetBytes(data);
+
+            using (RSA rsa = RSA.Create())
+            {
+                byte[] keyBytes = Convert.FromBase64String(publicKey);
+
+                rsa.ImportSubjectPublicKeyInfo(keyBytes, out _);
+
+                byte[] encryptedData = rsa.Encrypt(
+                    dataBytes,
+                    RSAEncryptionPadding.Pkcs1);
+
+                return Convert.ToBase64String(encryptedData);
             }
         }
         #endregion

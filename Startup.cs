@@ -36,12 +36,10 @@ namespace TradeWeb.API
     public class Startup
     {
         public IConfiguration Configuration { get; }
-        public IWebHostEnvironment Environment { get; }
 
         public Startup(IConfiguration configuration, IWebHostEnvironment env)
         {
             Configuration = configuration;
-            Environment = env;
 
             FontManager.RegisterFont(File.OpenRead(Path.Combine(env.ContentRootPath, "Fonts", "cour.ttf")));
             FontManager.RegisterFont(File.OpenRead(Path.Combine(env.ContentRootPath, "Fonts", "courbd.ttf")));
@@ -273,7 +271,7 @@ namespace TradeWeb.API
                     //    .AllowAnyHeader());
                 });
             }
-            else if (Environment.IsDevelopment())
+            else
             {
                 services.AddCors(options =>
                 {
@@ -283,14 +281,6 @@ namespace TradeWeb.API
                         .AllowAnyMethod()
                         .AllowAnyHeader()
                         .WithExposedHeaders(E2EEncryptionHelper.PublicKeyHeader));
-                });
-            }
-            else
-            {
-                //// No OriginAllowed configured: allow no cross-origin callers (VAPT - no Access-Control-Allow-Origin: *)
-                services.AddCors(options =>
-                {
-                    options.AddPolicy("AllowBackOffice", builder => { });
                 });
             }
             services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)

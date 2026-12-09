@@ -40,6 +40,7 @@ namespace TradeWeb.API.Repository
         public IConfiguration session;
         public string StrConn = ""; //ConfigurationManager.ConnectionStrings["TradeWebConnectionString"].ConnectionString;
         private readonly string _connStr;
+        private static volatile bool _logTableChecked;
 
         #region Constructor
         /// <summary>
@@ -2898,73 +2899,79 @@ namespace TradeWeb.API.Repository
 
         public long InsertLog(long dblParentSrNo, string strReqSrc, string strReqID, string strRequest, string strResponse, string strException, string strUpdateBy, SqlConnection ObjConnection)
         {
-            long srNo = 0;
-            //string strDebug = string.IsNullOrWhiteSpace(ConfigurationManager["DebugLog"]) ? "" : ConfigurationManager["DebugLog"].Trim();
             string strsql = "";
-            if (!fnchkTable("tbl_GenericAPIDebugLog"))
+            if (!_logTableChecked)
             {
-                strsql = "CREATE TABLE tbl_GenericAPIDebugLog(";
-                strsql += "[SerialNo] [int] IDENTITY(1,1) NOT NULL,";
-                strsql += "[ParentSerialNo] [int] NOT NULL,";
-                strsql += "[RequestSource] [varchar](50) NOT NULL,";
-                strsql += "[RequestUniqueID] [varchar](100) NOT NULL,";
-                strsql += "[RequestString] [varchar](max) NOT NULL,";
-                strsql += "[ResponseString] [varchar](max) NOT NULL,";
-                strsql += "[ExceptionMessage] [varchar](max) NOT NULL,";
-                strsql += "[UpdateBy] [varchar](50) NOT NULL,";
-                strsql += "[UpdateTimeStamp] [datetime] NOT NULL,";
-                strsql += " CONSTRAINT [PK_tbl_GenericAPIDebugLog] PRIMARY KEY NONCLUSTERED ";
-                strsql += "(SerialNo)";
-                strsql += ") ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]";
-                ExecuteSQL(strsql, ObjConnection);
+                try
+                {
+                    if (!fnchkTable("tbl_GenericAPIDebugLog"))
+                    {
+                        strsql = "CREATE TABLE tbl_GenericAPIDebugLog(";
+                        strsql += "[SerialNo] [int] IDENTITY(1,1) NOT NULL,";
+                        strsql += "[ParentSerialNo] [int] NOT NULL,";
+                        strsql += "[RequestSource] [varchar](50) NOT NULL,";
+                        strsql += "[RequestUniqueID] [varchar](100) NOT NULL,";
+                        strsql += "[RequestString] [varchar](max) NOT NULL,";
+                        strsql += "[ResponseString] [varchar](max) NOT NULL,";
+                        strsql += "[ExceptionMessage] [varchar](max) NOT NULL,";
+                        strsql += "[UpdateBy] [varchar](50) NOT NULL,";
+                        strsql += "[UpdateTimeStamp] [datetime] NOT NULL,";
+                        strsql += " CONSTRAINT [PK_tbl_GenericAPIDebugLog] PRIMARY KEY NONCLUSTERED ";
+                        strsql += "(SerialNo)";
+                        strsql += ") ON [PRIMARY] TEXTIMAGE_ON [PRIMARY]";
+                        ExecuteSQL(strsql, ObjConnection);
+                    }
+                    _logTableChecked = true;
+                }
+                catch { /* two requests may race to create it; the insert below will surface any real problem */ }
             }
 
-            strsql = "insert into tbl_GenericAPIDebugLog(ParentSerialNo, RequestSource, RequestUniqueID, RequestString, ResponseString, ExceptionMessage, UpdateBy, UpdateTimeStamp) values(@ParentSerialNo , @RequestSource, @RequestUniqueID, @RequestString, '', @ExceptionMessage, '', GETDATE())";
+            strsql = "insert into tbl_GenericAPIDebugLog(ParentSerialNo, RequestSource, RequestUniqueID, RequestString, ResponseString, ExceptionMessage, UpdateBy, UpdateTimeStamp) values(@ParentSerialNo , @RequestSource, @RequestUniqueID, @RequestString, @ResponseString, @ExceptionMessage, @UpdateBy, GETDATE()); " +
+                "SELECT CAST(SCOPE_IDENTITY() AS bigint);";
             using (SqlCommand command = new SqlCommand(strsql, ObjConnection))
             {
-                command.Parameters.AddWithValue("@ParentSerialNo", dblParentSrNo);
-                command.Parameters.AddWithValue("@RequestSource", strReqSrc);
-                command.Parameters.AddWithValue("@RequestUniqueID", strReqID);
-                command.Parameters.AddWithValue("@RequestString", strRequest);
-                command.Parameters.AddWithValue("@ResponseString", strResponse);
-                command.Parameters.AddWithValue("@ExceptionMessage", strException);
-                command.Parameters.AddWithValue("@UpdateBy", strUpdateBy);
+                command.Parameters.Add("@ParentSerialNo", SqlDbType.BigInt).Value = dblParentSrNo;
+                command.Parameters.Add("@RequestSource", SqlDbType.VarChar, 50).Value = Fit(strReqSrc, 50);
+                command.Parameters.Add("@RequestUniqueID", SqlDbType.VarChar, 100).Value = Fit(strReqID, 100);
+                command.Parameters.Add("@RequestString", SqlDbType.VarChar, -1).Value = strRequest ?? "";
+                command.Parameters.Add("@ResponseString", SqlDbType.VarChar, -1).Value = strResponse ?? "";
+                command.Parameters.Add("@ExceptionMessage", SqlDbType.VarChar, -1).Value = strException ?? "";
+                command.Parameters.Add("@UpdateBy", SqlDbType.VarChar, 50).Value = Fit(strUpdateBy, 50);
 
-                command.ExecuteNonQuery();
+                object o = command.ExecuteScalar();
+                return (o == null || o == DBNull.Value) ? 0 : Convert.ToInt64(o);
             }
-
-            strsql = "SELECT IDENT_CURRENT('tbl_GenericAPIDebugLog')";
-            DataTable dt = OpenDataTableTmp(strsql, ObjConnection);
-            if (dt.Rows.Count > 0)
-            {
-                srNo = Convert.ToInt64(dt.Rows[0][0]);
-            }
-            return srNo;
         }
 
         public void UpdateLog(long srNo, string strRequestUniqueID, string strResponse, string strException, SqlConnection ObjConnection)
         {
-            //string strDebug = string.IsNullOrWhiteSpace(ConfigurationManager["DebugLog"]) ? "" : ConfigurationManager["DebugLog"].Trim();
-
-            string strsql = "update tbl_GenericAPIDebugLog set ResponseString = @ResponseString, ExceptionMessage = @ExceptionMessage";
-            if (!string.IsNullOrWhiteSpace(strRequestUniqueID))
+            try
             {
-                strsql += ", RequestUniqueID = @RequestUniqueID";
-            }
-            strsql += " where SerialNo = @SerialNo";
-            using (SqlCommand command = new SqlCommand(strsql, ObjConnection))
-            {
-                command.Parameters.AddWithValue("@ResponseString", strResponse);
-                command.Parameters.AddWithValue("@ExceptionMessage", strException);
+                string strsql = "update tbl_GenericAPIDebugLog set ResponseString = @ResponseString, ExceptionMessage = @ExceptionMessage";
                 if (!string.IsNullOrWhiteSpace(strRequestUniqueID))
                 {
-                    command.Parameters.AddWithValue("@RequestUniqueID", strRequestUniqueID);
+                    strsql += ", RequestUniqueID = @RequestUniqueID";
                 }
-                command.Parameters.AddWithValue("@SerialNo", srNo);
+                strsql += " where SerialNo = @SerialNo";
+                using (SqlCommand command = new SqlCommand(strsql, ObjConnection))
+                {
+                    command.Parameters.AddWithValue("@ResponseString", strResponse ?? "");
+                    command.Parameters.AddWithValue("@ExceptionMessage", strException ?? "");
+                    if (!string.IsNullOrWhiteSpace(strRequestUniqueID))
+                    {
+                        command.Parameters.AddWithValue("@RequestUniqueID", strRequestUniqueID);
+                    }
+                    command.Parameters.AddWithValue("@SerialNo", srNo);
 
-                command.ExecuteNonQuery();
+                    command.ExecuteNonQuery();
+                }
             }
+            catch
+            { }
         }
+
+        private static string Fit(string s, int max) =>
+            string.IsNullOrEmpty(s) ? "" : (s.Length > max ? s.Substring(0, max) : s);
 
         public string ReturnIncomeString(string Code)
         {
@@ -10767,7 +10774,8 @@ INSERT INTO tbl_TradeWebMenu ([ModuleCode], [MenuCode], [MenuName], [MenuTag], [
                         {
                             if (!string.IsNullOrEmpty(dbDetail.Query))
                             {
-                                var statements = dbDetail.Query.Split(';').Select(s => s.Trim()).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                                //var statements = dbDetail.Query.Split(';').Select(s => s.Trim()).Where(s => !string.IsNullOrWhiteSpace(s)).ToList();
+                                var statements = SplitSqlStatements(dbDetail.Query);
 
                                 foreach (var statement in statements)
                                 {
@@ -11356,7 +11364,7 @@ INSERT INTO tbl_TradeWebMenu ([ModuleCode], [MenuCode], [MenuName], [MenuTag], [
             }
         }
 
-        public string GetCompanyHeaderImageAsync(string baseDir, string companyCode)
+        public string GetCompanyHeaderImageAsync_old(string baseDir, string companyCode)
         {
             if (string.IsNullOrEmpty(companyCode))
                 return string.Empty;
@@ -11388,6 +11396,63 @@ INSERT INTO tbl_TradeWebMenu ([ModuleCode], [MenuCode], [MenuName], [MenuTag], [
                 }
             }
             return headerImagePath;
+        }
+
+        public string GetCompanyHeaderImageAsync(string baseDir, string companyCode)
+        {
+            if (string.IsNullOrWhiteSpace(companyCode)) return string.Empty;
+
+            char c = char.ToUpperInvariant(companyCode.Trim()[0]);
+            if (c < 'A' || c > 'Z') return string.Empty;
+            string imgCode = (c - 'A' + 1).ToString("D2");          // A=01 ... Z=26
+
+            // Reuse the file if this company's logo was already extracted
+            string existing = Directory.GetFiles(baseDir, $"CompanyHeaderLogo_{imgCode}.*")
+                                       .FirstOrDefault(f => !f.EndsWith(".tmp"));
+            if (existing != null) return existing;
+
+            DataTable dt = OpenDataTable(
+                $"SELECT img_logo FROM Images (NOLOCK) WHERE img_code = '{imgCode}' AND img_desc = 'Combined Contract'");
+
+            if (dt.Rows.Count == 0) return string.Empty;
+            byte[] bytes = dt.Rows[0]["img_logo"] as byte[];
+            if (bytes == null || bytes.Length == 0) return string.Empty;
+
+            string ext = DetectImageExtension(bytes);
+            if (ext == null) return string.Empty;                    // unknown format; log this
+
+            string path = Path.Combine(baseDir, $"CompanyHeaderLogo_{imgCode}{ext}");
+            string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+
+            if (!File.Exists(path))                          // don't touch a file that may be in use
+            {
+                File.WriteAllBytes(tmp, bytes);
+                try
+                {
+                    File.Move(tmp, path, overwrite: true);
+                }
+                catch (IOException) when (File.Exists(path))
+                {
+                    // the final file is there and complete; same bytes, so nothing to do
+                }
+                finally
+                {
+                    if (File.Exists(tmp)) File.Delete(tmp);  // also cleans up if the write or move throws
+                }
+            }
+
+            return path;
+        }
+
+        private static string DetectImageExtension(byte[] b)
+        {
+            if (b.Length >= 8 && b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return ".png";
+            if (b.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return ".jpg";
+            if (b.Length >= 4 && b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x38) return ".gif";
+            if (b.Length >= 2 && b[0] == 0x42 && b[1] == 0x4D) return ".bmp";
+            if (b.Length >= 12 && b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46
+                               && b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50) return ".webp";
+            return null;
         }
 
         public string DecryptAES(string encryptedBase64, string strAESKey)
@@ -12053,6 +12118,70 @@ INSERT INTO tbl_TradeWebMenu ([ModuleCode], [MenuCode], [MenuName], [MenuTag], [
             {
                 reader.Close();
             }
+        }
+
+        private static List<string> SplitSqlStatements(string sql)
+        {
+            var result = new List<string>();
+            var sb = new StringBuilder();
+            int i = 0;
+
+            void Flush()
+            {
+                string s = sb.ToString().Trim();
+                if (s.Length > 0) result.Add(s);
+                sb.Clear();
+            }
+
+            // copies text from the opening char up to and including the closing marker
+            // (doubled closing char like '' or ]] is treated as an escape)
+            void CopyQuoted(char open, char close)
+            {
+                sb.Append(sql[i++]);                       // opening char
+                while (i < sql.Length)
+                {
+                    char ch = sql[i];
+                    sb.Append(ch);
+                    i++;
+                    if (ch == close)
+                    {
+                        if (i < sql.Length && sql[i] == close) { sb.Append(sql[i++]); continue; } // escaped
+                        break;
+                    }
+                }
+            }
+
+            while (i < sql.Length)
+            {
+                char c = sql[i];
+
+                if (c == '\'') { CopyQuoted('\'', '\''); continue; }   // 'text; with semicolon'
+                if (c == '[') { CopyQuoted('[', ']'); continue; }    // [Column;Name]
+                if (c == '"') { CopyQuoted('"', '"'); continue; }
+
+                if (c == '-' && i + 1 < sql.Length && sql[i + 1] == '-')   // -- comment
+                {
+                    while (i < sql.Length && sql[i] != '\n') sb.Append(sql[i++]);
+                    continue;
+                }
+
+                if (c == '/' && i + 1 < sql.Length && sql[i + 1] == '*')   // /* comment */
+                {
+                    int end = sql.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                    int stop = end < 0 ? sql.Length : end + 2;
+                    sb.Append(sql, i, stop - i);
+                    i = stop;
+                    continue;
+                }
+
+                if (c == ';') { Flush(); i++; continue; }              // real separator
+
+                sb.Append(c);
+                i++;
+            }
+
+            Flush();
+            return result;
         }
     }
 
