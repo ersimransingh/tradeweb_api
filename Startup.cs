@@ -265,7 +265,7 @@ namespace TradeWeb.API
                         builder.WithOrigins(orginAllowed.Split(","))
                                .AllowAnyMethod()
                                .AllowAnyHeader()
-                               .WithExposedHeaders(E2EEncryptionHelper.PublicKeyHeader);
+                               .WithExposedHeaders(E2EEncryptionHelper.PublicKeyHeader, TradeWeb.API.Filters.E2EDecryptFilter.ErrorHeader);
                         // .AllowCredentials(); // only if you're sending cookies or auth headers
                     });
                     //options.AddDefaultPolicy(builder =>
@@ -283,7 +283,7 @@ namespace TradeWeb.API
                         .AllowAnyOrigin()
                         .AllowAnyMethod()
                         .AllowAnyHeader()
-                        .WithExposedHeaders(E2EEncryptionHelper.PublicKeyHeader));
+                        .WithExposedHeaders(E2EEncryptionHelper.PublicKeyHeader, TradeWeb.API.Filters.E2EDecryptFilter.ErrorHeader));
                 });
             }
             else

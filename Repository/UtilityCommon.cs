@@ -2925,8 +2925,8 @@ namespace TradeWeb.API.Repository
                 command.Parameters.AddWithValue("@ParentSerialNo", dblParentSrNo);
                 command.Parameters.AddWithValue("@RequestSource", strReqSrc);
                 command.Parameters.AddWithValue("@RequestUniqueID", strReqID);
-                command.Parameters.AddWithValue("@RequestString", strRequest);
-                command.Parameters.AddWithValue("@ResponseString", strResponse);
+                command.Parameters.AddWithValue("@RequestString", MaskSecrets(strRequest));
+                command.Parameters.AddWithValue("@ResponseString", MaskSecrets(strResponse));
                 command.Parameters.AddWithValue("@ExceptionMessage", strException);
                 command.Parameters.AddWithValue("@UpdateBy", strUpdateBy);
 
@@ -2942,8 +2942,30 @@ namespace TradeWeb.API.Repository
             return srNo;
         }
 
+        private static readonly System.Text.RegularExpressions.Regex SecretXmlElement = new System.Text.RegularExpressions.Regex(
+            @"<(?<tag>(?:E|New|Old|Confirm)?Password|OTP|Otp|RefreshToken|AccessToken|Token)>[^<]*</\k<tag>>",
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+        private static readonly System.Text.RegularExpressions.Regex SecretJsonValue = new System.Text.RegularExpressions.Regex(
+            @"(?<key>\\?""(?:(?:E|New|Old|Confirm)?Password|OTP|Otp|RefreshToken|AccessToken|Token|token|refreshToken|accessToken)\\?""\s*:\s*)(?<q>\\?"")[^""\\]*\\?""",
+            System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        /// <summary>
+        /// Replaces passwords, OTPs and tokens with *** before request/response text is written
+        /// to tbl_GenericAPIDebugLog.
+        /// </summary>
+        public static string MaskSecrets(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return text;
+            }
+            text = SecretXmlElement.Replace(text, m => $"<{m.Groups["tag"].Value}>***</{m.Groups["tag"].Value}>");
+            return SecretJsonValue.Replace(text, m => m.Groups["key"].Value + m.Groups["q"].Value + "***" + m.Groups["q"].Value);
+        }
+
         public void UpdateLog(long srNo, string strRequestUniqueID, string strResponse, string strException, SqlConnection ObjConnection)
         {
+            strResponse = MaskSecrets(strResponse);
             //string strDebug = string.IsNullOrWhiteSpace(ConfigurationManager["DebugLog"]) ? "" : ConfigurationManager["DebugLog"].Trim();
 
             string strsql = "update tbl_GenericAPIDebugLog set ResponseString = @ResponseString, ExceptionMessage = @ExceptionMessage";

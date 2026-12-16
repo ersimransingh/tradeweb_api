@@ -24,5 +24,17 @@ namespace TradeWeb.API.Repository
         {
             _activeTokens.TryRemove(username, out _);
         }
+
+        // True if a session token is tracked for this user (TradeMobile, EstroWeb and Admin logins)
+        public bool HasToken(string username)
+        {
+            return _activeTokens.ContainsKey(username);
+        }
+
+        // Logout: remove the user's token only if it is the one presented, so an old token cannot end a newer session
+        public bool RemoveTokenIfCurrent(string username, string token)
+        {
+            return _activeTokens.TryRemove(new System.Collections.Generic.KeyValuePair<string, string>(username, token));
+        }
     }
 }
