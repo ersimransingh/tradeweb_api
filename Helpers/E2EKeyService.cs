@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using System;
+using System.Formats.Asn1;
 using System.IO;
 using System.Security.Cryptography;
 
@@ -29,7 +30,7 @@ namespace TradeWeb.API.Service
                 var configuredKey = configuration["E2E:PrivateKey"];
                 if (!string.IsNullOrWhiteSpace(configuredKey))
                 {
-                    ecdh.ImportPkcs8PrivateKey(Convert.FromBase64String(configuredKey.Trim()), out _);
+                    ImportKey(ecdh, configuredKey);
                 }
                 else
                 {
@@ -74,7 +75,36 @@ namespace TradeWeb.API.Service
                 }
             }
 
-            ecdh.ImportPkcs8PrivateKey(Convert.FromBase64String(File.ReadAllText(keyFile).Trim()), out _);
+            ImportKey(ecdh, File.ReadAllText(keyFile));
+        }
+
+        // Reads the PKCS#8 key ourselves: ImportPkcs8PrivateKey fails in IIS when the app pool's Load User Profile is off.
+        private static void ImportKey(ECDiffieHellman ecdh, string base64)
+        {
+            var pkcs8 = new AsnReader(Convert.FromBase64String(base64.Trim()), AsnEncodingRules.DER).ReadSequence();
+            pkcs8.ReadInteger();
+            pkcs8.ReadSequence();
+            var key = new AsnReader(pkcs8.ReadOctetString(), AsnEncodingRules.DER).ReadSequence();
+            key.ReadInteger();
+            var d = key.ReadOctetString();
+            byte[] q = null;
+            while (key.HasData)
+            {
+                var tag = key.PeekTag();
+                if (tag.TagClass == TagClass.ContextSpecific && tag.TagValue == 1)
+                    q = key.ReadSequence(tag).ReadBitString(out _);
+                else
+                    key.ReadEncodedValue();
+            }
+            if (d.Length != 32 || q == null || q.Length != 65 || q[0] != 0x04)
+                throw new CryptographicException("E2E private key must be a P-256 key.");
+
+            ecdh.ImportParameters(new ECParameters
+            {
+                Curve = ECCurve.NamedCurves.nistP256,
+                D = d,
+                Q = new ECPoint { X = q[1..33], Y = q[33..65] }
+            });
         }
     }
 }
