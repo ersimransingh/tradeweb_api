@@ -119,8 +119,10 @@ namespace TradeWeb.API.Service
 
         /// <summary>
         /// Decrypts base64(nonce || tag || ciphertext) with AES-256-GCM.
+        /// associatedData (optional) must match what the client authenticated, e.g. the
+        /// request timestamp, or decryption fails.
         /// </summary>
-        public static string Decrypt(byte[] aesKey, string cipherTextBase64)
+        public static string Decrypt(byte[] aesKey, string cipherTextBase64, byte[] associatedData = null)
         {
             var cipherBytes = Convert.FromBase64String(cipherTextBase64);
             if (cipherBytes.Length < NonceLength + TagLength)
@@ -137,7 +139,7 @@ namespace TradeWeb.API.Service
             var plainBytes = new byte[cipher.Length];
             using (var aes = new AesGcm(aesKey))
             {
-                aes.Decrypt(nonce, cipher, tag, plainBytes);
+                aes.Decrypt(nonce, cipher, tag, plainBytes, associatedData);
             }
 
             return Encoding.UTF8.GetString(plainBytes);

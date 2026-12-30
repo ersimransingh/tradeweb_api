@@ -357,6 +357,113 @@ namespace TradeWeb.API.Controllers
             return Ok(new { publicKey = Convert.ToBase64String(_e2eKeyService.PublicKey) });
         }
 
+        /// <summary>
+        /// Wrong-OTP limit (same rule as UtilityCommon.VerifyOtp_OtpMaster): wrong attempts are
+        /// counted in OTP_NFiller1 and the OTP is expired (status 'E') once Otp:MaxAttempts
+        /// (default 3) is reached, so the user must request a new one. Call it after loading the
+        /// pending OTP and before comparing. Returns a message to send back when the OTP may not
+        /// be used, or null to continue with the existing checks.
+        /// </summary>
+        private string CheckOtpAttempts(string otpIdentity, bool otpMatches)
+        {
+            const string lockedMessage = "Maximum OTP attempts reached. Please generate a new OTP.";
+            if (string.IsNullOrWhiteSpace(otpIdentity) || !int.TryParse(otpIdentity, out var identity))
+            {
+                return null;
+            }
+            int maxAttempts = int.TryParse(_configuration["Otp:MaxAttempts"], out var configured) && configured > 0 ? configured : 3;
+
+            try
+            {
+                using (var conn = new SqlConnection(objUtility.GetConnectionStr()))
+                {
+                    conn.Open();
+                    if (otpMatches)
+                    {
+                        // A correct OTP is refused once the limit was reached (e.g. by parallel guesses).
+                        using (var cmd = new SqlCommand("select OTP_NFiller1, OTP_Status from OTP_Master where OTP_Identity = @Id", conn))
+                        {
+                            cmd.Parameters.Add("@Id", SqlDbType.Int).Value = identity;
+                            using (var reader = cmd.ExecuteReader())
+                            {
+                                if (reader.Read() && (Convert.ToInt32(reader[0]) >= maxAttempts || reader[1].ToString().Trim() != "P"))
+                                {
+                                    return lockedMessage;
+                                }
+                            }
+                        }
+                        return null;
+                    }
+
+                    // One atomic statement (safe with triggers): count the wrong attempt and expire at the limit.
+                    using (var cmd = new SqlCommand(
+                        "declare @Attempts int; " +
+                        "update OTP_Master set @Attempts = OTP_NFiller1 = OTP_NFiller1 + 1, " +
+                        "OTP_Status = case when OTP_NFiller1 + 1 >= @Max then 'E' else OTP_Status end " +
+                        "where OTP_Identity = @Id and OTP_Status = 'P'; " +
+                        "select @Attempts;", conn))
+                    {
+                        cmd.Parameters.Add("@Id", SqlDbType.Int).Value = identity;
+                        cmd.Parameters.Add("@Max", SqlDbType.Int).Value = maxAttempts;
+                        var attempts = cmd.ExecuteScalar();
+                        if (attempts != null && attempts != DBNull.Value && Convert.ToInt32(attempts) >= maxAttempts)
+                        {
+                            return lockedMessage;
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+                // Older databases without OTP_NFiller1: keep the previous behaviour.
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Ends the caller's session on the server: the access token stops being accepted
+        /// (for logins tracked in TokenStore) and all of the user's refresh tokens are revoked.
+        /// The user comes only from the validated JWT; no request body is needed. Always
+        /// returns success so the client can finish its local logout.
+        /// </summary>
+        [Authorize(AuthenticationSchemes = "Bearer")]
+        [HttpPost("Logout", Name = "Logout")]
+        public IActionResult Logout()
+        {
+            var username = User.FindFirst("username")?.Value;
+            var presentedToken = Request.Headers["Authorization"].ToString().Replace("Bearer ", "").Trim();
+            if (string.IsNullOrWhiteSpace(username) || string.IsNullOrWhiteSpace(presentedToken))
+            {
+                return Unauthorized();
+            }
+
+            // A token replaced by a newer login must not be able to end that newer session.
+            if (_tokenStore.HasToken(username) && !_tokenStore.RemoveTokenIfCurrent(username, presentedToken))
+            {
+                return Ok(JsonConvert.SerializeObject(new { success = true, message = "Logged out" }));
+            }
+
+            var userParts = username.Split('|');
+            var userCode = userParts.Length > 1 ? userParts[1] : userParts[0];
+            try
+            {
+                using (var conn = new SqlConnection(objUtility.GetConnectionStr()))
+                using (var cmd = new SqlCommand(
+                    "if object_id('RefreshTokens') is not null update RefreshTokens set IsRevoked = 1 where UserCode = @UserCode and IsRevoked = 0", conn))
+                {
+                    cmd.Parameters.Add("@UserCode", SqlDbType.VarChar, 16).Value = userCode;
+                    conn.Open();
+                    cmd.ExecuteNonQuery();
+                }
+            }
+            catch (Exception)
+            {
+                // The access token is already invalidated above; do not expose database errors.
+            }
+
+            return Ok(JsonConvert.SerializeObject(new { success = true, message = "Logged out" }));
+        }
+
         //[HttpPost("Login_validate_Password", Name = "Login_validate_Password")]
         //public async Task<IActionResult> Login_validate_Password(string userId, string password, string ePassword, string key, string loginAs, string product, string ICPV, string feature = null)
         //{
@@ -1821,6 +1928,12 @@ namespace TradeWeb.API.Controllers
                                 checkOTP = dt.Rows[0]["OTP_OTP"].ToString().Trim();
                                 strIdentity = dt.Rows[0]["OTP_Identity"].ToString().Trim();
                             }
+                            string otpLimitMessage = CheckOtpAttempts(strIdentity, !string.IsNullOrWhiteSpace(OTP) && OTP == checkOTP);
+                            if (otpLimitMessage != null)
+                            {
+                                logRespMessage = otpLimitMessage;
+                                return Ok(JsonConvert.SerializeObject(new CrossNetCommonModel { success = false, message = otpLimitMessage, data = null, datarows = null }, Formatting.Indented));
+                            }
                             if (!string.IsNullOrWhiteSpace(OTP) && !string.IsNullOrWhiteSpace(checkOTP) && OTP == checkOTP)
                             {
                                 DateTime dtNow = objUtility.GetSqlCurrentDateTime();
@@ -2092,6 +2205,44 @@ namespace TradeWeb.API.Controllers
             "GETAGREEMENT", "GETSIGNATURE", "ENCRYPTDATA", "GENERATEPDF", "TYPSTMAIL",
             "REJECTEDMAILFETCH", "REJECTEDMAILSETTINGSSAVE"
         };
+
+        /// <summary>
+        /// Creates one PDF from a JSON body holding both the layout and the data (see DirectPdfPayload).
+        /// No SQL is accepted or run from the body, and nothing is saved.
+        /// Response: { "success": true, "data": { "rs0": [ { Flag, Message } ], "PdfFile": [ { FileName, Base64PdfBytes } ] } }
+        /// </summary>
+        [Authorize(AuthenticationSchemes = "Bearer", Roles = "Admin,TradeMobile,ComAPI,CrossNet,EstroNet,CrossWeb,EstroWeb,Branch")]
+        [HttpPost, Route("GeneratePdfFromData")]
+        [Consumes("application/json")]
+        [TypeFilter(typeof(ValidateUser), Arguments = new object[] { "TradeWeb" })]
+        [ServiceFilter(typeof(E2EDecryptFilter))]
+        [ServiceFilter(typeof(EncryptResponseAttribute))]
+        public async Task<IActionResult> GeneratePdfFromData()
+        {
+            if (GetToken()?.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value == "TradeMobile")
+            {
+                HttpContext.Items["TradeMobile"] = "Y";   // selects the mobile response encryption
+            }
+
+            // Read the raw body ourselves: [FromBody] would see the encrypted payload (see TradeWebBatch).
+            string body;
+            using (var reader = new StreamReader(Request.Body, Encoding.UTF8))
+            {
+                body = await reader.ReadToEndAsync();
+            }
+
+            DataSet result = _tradeWebRepository.GenerateQuestPDFfromData(body);
+            DataRow status = result.Tables["rs0"].Rows[0];
+            bool success = status["Flag"].ToString() == "S";
+
+            return Ok(JsonConvert.SerializeObject(new CrossNetCommonModel
+            {
+                success = success,
+                message = success ? "" : status["Message"].ToString(),
+                data = result,
+                datarows = null
+            }, Formatting.Indented));
+        }
 
         /// <summary>
         /// Runs several TradeWeb requests in one HTTP round trip.
@@ -2409,8 +2560,18 @@ namespace TradeWeb.API.Controllers
                                 refreshExpTime = Convert.ToInt32(_configuration["refreshTokenExpireTime"]);
                             }
 
-                            string Strsql = "select Id, UserCode, Token, ExpiryDate, UserType, Role from RefreshTokens where Token = '" + token + "' and IsRevoked = 0";
-                            DataTable dtTemp = objUtility.OpenDataTable(Strsql);
+                            // Parameterised: the refresh token comes from the client.
+                            DataTable dtTemp = new DataTable();
+                            using (var refreshConn = new SqlConnection(connetionString))
+                            using (var refreshCmd = new SqlCommand("select Id, UserCode, Token, ExpiryDate, UserType, Role from RefreshTokens where Token = @Token and IsRevoked = 0", refreshConn))
+                            {
+                                refreshCmd.Parameters.Add("@Token", SqlDbType.NVarChar, 500).Value = token ?? "";
+                                using (var adapter = new SqlDataAdapter(refreshCmd))
+                                {
+                                    adapter.Fill(dtTemp);
+                                }
+                            }
+                            string Strsql;
                             if (dtTemp.Rows.Count > 0)
                             {
                                 UserCode = dtTemp.Rows[0]["UserCode"].ToString().Trim();
@@ -2637,6 +2798,12 @@ namespace TradeWeb.API.Controllers
                             {
                                 checkOTP = dt.Rows[0]["OTP_OTP"].ToString().Trim();
                                 strIdentity = dt.Rows[0]["OTP_Identity"].ToString().Trim();
+                            }
+                            string otpLimitMessage = CheckOtpAttempts(strIdentity, !string.IsNullOrWhiteSpace(otp) && otp == checkOTP);
+                            if (otpLimitMessage != null)
+                            {
+                                logRespMessage = otpLimitMessage;
+                                return Ok(JsonConvert.SerializeObject(new CrossNetCommonModel { success = false, message = otpLimitMessage, data = null, datarows = null }, Formatting.Indented));
                             }
                             if (!string.IsNullOrWhiteSpace(otp) && !string.IsNullOrWhiteSpace(checkOTP) && otp == checkOTP)
                             {
@@ -2886,6 +3053,12 @@ namespace TradeWeb.API.Controllers
                                 {
                                     checkOTP = dt.Rows[0]["OTP_OTP"].ToString().Trim();
                                     strIdentity = dt.Rows[0]["OTP_Identity"].ToString().Trim();
+                                }
+                                string otpLimitMessage = CheckOtpAttempts(strIdentity, !string.IsNullOrWhiteSpace(otp) && otp == checkOTP);
+                                if (otpLimitMessage != null)
+                                {
+                                    logRespMessage = otpLimitMessage;
+                                    return Ok(JsonConvert.SerializeObject(new CrossNetCommonModel { success = false, message = otpLimitMessage, data = null, datarows = null }, Formatting.Indented));
                                 }
                                 userId = tempUserId;
                                 if (!string.IsNullOrWhiteSpace(otp) && !string.IsNullOrWhiteSpace(checkOTP) && otp == checkOTP)

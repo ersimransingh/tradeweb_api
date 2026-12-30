@@ -27,6 +27,7 @@ namespace TradeWeb.API.Repository
         public dynamic CompileTypstSendMail(string ReportName, string ReportDisplayName, DataSet ds, string pdfType);
         public Task<DataSet> GenerateQuestPDF(string ReportName, string ReportDisplayName, DataSet ds, string pdfType, string userId);
         public Task<DataSet> GenerateQuestPDFusingDynamicJson(string ReportName, DataTable dtHeader, string userId, string clientCode = "");
+        public DataSet GenerateQuestPDFfromData(string jsonData);
         public dynamic GetCompanyBranding();
 
     }

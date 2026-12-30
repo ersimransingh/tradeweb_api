@@ -415,3 +415,6 @@ dynamic.pdf
 
 # Local configuration (may contain secrets)
 appsettings.json
+
+# E2E server private key (generated on first start; never commit)
+App_Data/

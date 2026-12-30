@@ -69,10 +69,10 @@ namespace TradeWeb.API.QuestPdfServicesClass
 
         public List<TableSection> TableSections { get; set; }
 
-        public static LayoutDefinition Parse(string json)
-        {
-            JObject root = JObject.Parse(json);
+        public static LayoutDefinition Parse(string json) => FromJObject(JObject.Parse(json));
 
+        public static LayoutDefinition FromJObject(JObject root)
+        {
             return new LayoutDefinition
             {
                 Root = root,
@@ -480,6 +480,48 @@ namespace TradeWeb.API.QuestPdfServicesClass
                     files.Rows.Add($"{layout.Document["documentname"]}_{masterRow["ClientCode"]}.pdf", Convert.ToBase64String(bytes));
                 }
 
+                ds.Tables.Add(files);
+                return ds;
+            }
+            catch (Exception ex)
+            {
+                return CreateResultTable("E", "Error: " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// Creates one PDF from a payload that already holds the data. Nothing is read from or written
+        /// to the database here, and the layout is not cached because it carries client data.
+        /// Returns the same tables as QuestPDFForClientAsync.
+        /// </summary>
+        public DataSet QuestPDFFromData(DirectPdfPayload payload, string companyLogoPath, string headerImagePath)
+        {
+            try
+            {
+                LayoutDefinition layout = payload.Layout;
+
+                int maxWidth = layout.Tables["table1"].Columns
+                    .GroupBy(c => c.rowno).Max(g => g.Sum(x => x.width));
+
+                byte[] bytes = PdfWriterQuest.GeneratePdfBytes(payload.MasterRow, payload.Details, layout,
+                    ImageCache.Get(headerImagePath), ImageCache.Get(companyLogoPath), maxWidth);
+
+                DataColumnCollection columns = payload.MasterRow.Table.Columns;
+                string filePassword = GetString(payload.MasterRow, columns.Contains("FilePassWord"), "FilePassWord");
+                if (!string.IsNullOrWhiteSpace(filePassword))
+                    bytes = _objUtility.Protect(bytes, filePassword, filePassword);
+
+                string documentName = GetValueIgnoreCase(layout.Document, "documentname").Trim();
+                string clientCode = GetString(payload.MasterRow, columns.Contains("ClientCode"), "ClientCode");
+                string fileName = string.Join("_", new[] { documentName, clientCode }.Where(x => x.Length > 0));
+                if (fileName.Length == 0) fileName = "document";
+
+                var files = new DataTable("PdfFile");
+                files.Columns.Add("FileName", typeof(string));
+                files.Columns.Add("Base64PdfBytes", typeof(string));
+                files.Rows.Add(LimitFileName(SanitizeFileName(fileName) + ".pdf"), Convert.ToBase64String(bytes));
+
+                var ds = CreateResultTable("S", "PDF generated.");
                 ds.Tables.Add(files);
                 return ds;
             }
