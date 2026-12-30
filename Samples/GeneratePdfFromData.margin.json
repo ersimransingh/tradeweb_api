@@ -1,0 +1,2337 @@
+{
+  "document": {
+    "documentid": 4,
+    "documentname": "clientmarginstatement",
+    "pagesize": "a4",
+    "orientation": "landscape",
+    "customsize": "",
+    "margintop": 20,
+    "marginbottom": 20,
+    "marginleft": 10,
+    "marginright": 10,
+    "defaultfont": "times-roman",
+    "defaultfontsize": 8,
+    "isactive": true,
+    "isshowcompanylogo": true,
+    "isshowheaderimage": false,
+    "showheadereachpage": false
+  },
+  "companyheader": [
+    {
+      "headerId": 110,
+      "type": "text",
+      "label": "Company Name",
+      "datafield": "CompanyName",
+      "position": 30,
+      "rowno": 1,
+      "width": 60,
+      "align": "C",
+      "fontsize": 20,
+      "isvaluevisible": true,
+      "islablevisible": false,
+      "isbold": true
+    },
+    {
+      "headerId": 111,
+      "type": "text",
+      "label": "Company Address",
+      "datafield": "CompanyAddress",
+      "position": 30,
+      "rowno": 2,
+      "width": 60,
+      "align": "C",
+      "fontsize": 12,
+      "isvaluevisible": true,
+      "islablevisible": false,
+      "isbold": false
+    },
+    {
+      "headerId": 114,
+      "type": "text",
+      "label": "CIN No. : ",
+      "datafield": "CINNo",
+      "position": 30,
+      "rowno": 4,
+      "width": 60,
+      "align": "C",
+      "fontsize": 12,
+      "isvaluevisible": true,
+      "islablevisible": true,
+      "isbold": false
+    },
+    {
+      "headerId": 113,
+      "type": "text",
+      "label": "SEBI Registration No. : ",
+      "datafield": "SEBIRefno",
+      "position": 30,
+      "rowno": 5,
+      "width": 60,
+      "align": "C",
+      "fontsize": 12,
+      "isvaluevisible": true,
+      "islablevisible": true,
+      "isbold": false
+    },
+    {
+      "headerId": 115,
+      "type": "text",
+      "label": "Report Name",
+      "datafield": "ReportName",
+      "position": 40,
+      "rowno": 6,
+      "width": 50,
+      "align": "C",
+      "fontsize": 12,
+      "isvaluevisible": true,
+      "islablevisible": false,
+      "isbold": false
+    }
+  ],
+  "tablecolumns": {
+    "table1": {
+      "headerrows": [],
+      "columns": [
+        {
+          "type": "text",
+          "datafield": "statementtitle",
+          "label": "",
+          "width": 100,
+          "align": "C",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": true,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "text",
+          "datafield": "clientnamecode",
+          "label": "",
+          "width": 100,
+          "align": "L",
+          "rowno": 3,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": true,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 4,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "table",
+          "datafield": "table2",
+          "label": "",
+          "width": 100,
+          "align": "L",
+          "rowno": 5,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 6,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "table",
+          "datafield": "table3",
+          "label": "",
+          "width": 70,
+          "align": "L",
+          "rowno": 7,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 8,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "table",
+          "datafield": "table4",
+          "label": "",
+          "width": 70,
+          "align": "L",
+          "rowno": 9,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 10,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "table",
+          "datafield": "table7",
+          "label": "",
+          "width": 70,
+          "align": "L",
+          "rowno": 11,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 12,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "table",
+          "datafield": "table8",
+          "label": "",
+          "width": 70,
+          "align": "L",
+          "rowno": 13,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 14,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "table",
+          "datafield": "table9",
+          "label": "",
+          "width": 70,
+          "align": "L",
+          "rowno": 15,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 16,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "table",
+          "datafield": "table10",
+          "label": "",
+          "width": 70,
+          "align": "L",
+          "rowno": 17,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 18,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "table",
+          "datafield": "table11",
+          "label": "",
+          "width": 70,
+          "align": "L",
+          "rowno": 19,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 20,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "table",
+          "datafield": "table5",
+          "label": "",
+          "width": 70,
+          "align": "L",
+          "rowno": 21,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 22,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "table",
+          "datafield": "table6",
+          "label": "",
+          "width": 100,
+          "align": "L",
+          "rowno": 23,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "spacer",
+          "datafield": "spacer",
+          "label": "",
+          "width": 10,
+          "align": "L",
+          "rowno": 24,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        },
+        {
+          "type": "text",
+          "datafield": "",
+          "label": "* approved form as may be specified by the Exchange/CC from time to time",
+          "width": 100,
+          "align": "L",
+          "rowno": 25,
+          "isvisible": true,
+          "showtotal": false,
+          "position": 1,
+          "fontsize": 10,
+          "isbold": false,
+          "islablevisible": true,
+          "showboxline": ""
+        }
+      ]
+    },
+    "table2": {
+      "headerrows": [
+        [
+          {
+            "label": "Segment",
+            "colspan": 1,
+            "rowspan": 2,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Trade day",
+            "colspan": 1,
+            "rowspan": 2,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Margins available till T day",
+            "colspan": 6,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Margin / Consolidated Crystallized Obligation / MTM required by Exchange/CC end of T & T+1 day respectively",
+            "colspan": 4,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Excess(+)/Shortfall w.r.t. Requirement by Exchange/CC",
+            "colspan": 1,
+            "rowspan": 2,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Additional Margin required by member as per RMS",
+            "colspan": 1,
+            "rowspan": 2,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Balance with Member(+)/Due from Client(-)",
+            "colspan": 1,
+            "rowspan": 2,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Peak Margin",
+            "colspan": 1,
+            "rowspan": 2,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Peak Margin Collected",
+            "colspan": 1,
+            "rowspan": 2,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Peak Margin Shortfall",
+            "colspan": 1,
+            "rowspan": 2,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Highest Peak Margin Shortfall",
+            "colspan": 1,
+            "rowspan": 2,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "Funds",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Value of Securities (after haircut)",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Value of margin pledge Securities (after haircut)",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Bank Guarantees/ FDR",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Any other approved form of Margins *",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Total Margin Available",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Total Upfront Margin",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Consolidated Crystallized Obligation / MTM",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Delivery Margin",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Total Requirement",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "A",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "B",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "C",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "D",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "E",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "F=A+B+C+D+E",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "G",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "H",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "I",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "J=(G+H+I)",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "K=F-J",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "L",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "M=(K-L)",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ]
+      ],
+      "columns": [
+        {
+          "datafield": "mg_segment",
+          "width": 5,
+          "align": "L",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "mg_tradeday",
+          "width": 4,
+          "align": "L",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "mg_funds",
+          "width": 6,
+          "align": "R",
+          "rowno": 3,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_securities",
+          "width": 5,
+          "align": "R",
+          "rowno": 4,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_pledge",
+          "width": 5,
+          "align": "R",
+          "rowno": 5,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_bgfd",
+          "width": 5,
+          "align": "R",
+          "rowno": 6,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_othermargin",
+          "width": 5,
+          "align": "R",
+          "rowno": 7,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_totalavailable",
+          "width": 6,
+          "align": "R",
+          "rowno": 8,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_upfrontmargin",
+          "width": 6,
+          "align": "R",
+          "rowno": 9,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_mtmobligation",
+          "width": 5,
+          "align": "R",
+          "rowno": 10,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_deliverymargin",
+          "width": 4,
+          "align": "R",
+          "rowno": 11,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_totalrequirement",
+          "width": 6,
+          "align": "R",
+          "rowno": 12,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_excess",
+          "width": 6,
+          "align": "R",
+          "rowno": 13,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_addmargin",
+          "width": 4,
+          "align": "R",
+          "rowno": 14,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_balance",
+          "width": 6,
+          "align": "R",
+          "rowno": 15,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_peakmargin",
+          "width": 6,
+          "align": "R",
+          "rowno": 16,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_peakcollected",
+          "width": 6,
+          "align": "R",
+          "rowno": 17,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_peakshortfall",
+          "width": 6,
+          "align": "R",
+          "rowno": 18,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mg_highestpeakshortfall",
+          "width": 4,
+          "align": "R",
+          "rowno": 19,
+          "isvisible": true,
+          "showtotal": false,
+          "fontsize": 6,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        }
+      ]
+    },
+    "table3": {
+      "headerrows": [
+        [
+          {
+            "label": "Funds (A)",
+            "colspan": 2,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "Particulars",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ]
+      ],
+      "columns": [
+        {
+          "datafield": "mf_particulars",
+          "width": 70,
+          "align": "L",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "mf_value",
+          "width": 30,
+          "align": "R",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        }
+      ]
+    },
+    "table4": {
+      "headerrows": [
+        [
+          {
+            "label": "Early Pay-In details",
+            "colspan": 7,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "Code",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Scrip Name",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Quantity",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Rate",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Haircut",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Net Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ]
+      ],
+      "columns": [
+        {
+          "datafield": "ms_code",
+          "width": 9,
+          "align": "L",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_scripname",
+          "width": 23,
+          "align": "L",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_qty",
+          "width": 10,
+          "align": "R",
+          "rowno": 3,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_rate",
+          "width": 12,
+          "align": "R",
+          "rowno": 4,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_value",
+          "width": 16,
+          "align": "R",
+          "rowno": 5,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_haircut",
+          "width": 12,
+          "align": "R",
+          "rowno": 6,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_netvalue",
+          "width": 18,
+          "align": "R",
+          "rowno": 7,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        }
+      ]
+    },
+    "table5": {
+      "headerrows": [
+        [
+          {
+            "label": "Peak Margin (Ledger)",
+            "colspan": 2,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "Particulars",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ]
+      ],
+      "columns": [
+        {
+          "datafield": "ml_particulars",
+          "width": 70,
+          "align": "L",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ml_value",
+          "width": 30,
+          "align": "R",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        }
+      ]
+    },
+    "table6": {
+      "headerrows": [
+        [
+          {
+            "label": "Outstanding Position",
+            "colspan": 9,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "Desc",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Exch/Seg",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Qty",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Avg Rate",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Cl. Price",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "SPAN Margin",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Exp.Margin%",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Exp.Margin",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ]
+      ],
+      "columns": [
+        {
+          "datafield": "mp_desc",
+          "width": 25,
+          "align": "L",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "mp_exchseg",
+          "width": 8,
+          "align": "L",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "mp_qty",
+          "width": 9,
+          "align": "R",
+          "rowno": 3,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "mp_avgrate",
+          "width": 9,
+          "align": "R",
+          "rowno": 4,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mp_clprice",
+          "width": 9,
+          "align": "R",
+          "rowno": 5,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mp_value",
+          "width": 15,
+          "align": "R",
+          "rowno": 6,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mp_spanmargin",
+          "width": 8,
+          "align": "R",
+          "rowno": 7,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mp_expmarginpct",
+          "width": 7,
+          "align": "R",
+          "rowno": 8,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "mp_expmargin",
+          "width": 10,
+          "align": "R",
+          "rowno": 9,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        }
+      ]
+    },
+    "table7": {
+      "headerrows": [
+        [
+          {
+            "label": "Share Collateral (Margin pledge securities)",
+            "colspan": 7,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "Code",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Scrip Name",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Quantity",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Rate",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Haircut",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Net Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ]
+      ],
+      "columns": [
+        {
+          "datafield": "ms_code",
+          "width": 9,
+          "align": "L",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_scripname",
+          "width": 23,
+          "align": "L",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_qty",
+          "width": 10,
+          "align": "R",
+          "rowno": 3,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_rate",
+          "width": 12,
+          "align": "R",
+          "rowno": 4,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_value",
+          "width": 16,
+          "align": "R",
+          "rowno": 5,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_haircut",
+          "width": 12,
+          "align": "R",
+          "rowno": 6,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_netvalue",
+          "width": 18,
+          "align": "R",
+          "rowno": 7,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        }
+      ]
+    },
+    "table8": {
+      "headerrows": [
+        [
+          {
+            "label": "Collection (T+1)",
+            "colspan": 7,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "Code",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Scrip Name",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Quantity",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Rate",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Haircut",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Net Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ]
+      ],
+      "columns": [
+        {
+          "datafield": "ms_Code",
+          "width": 9,
+          "align": "L",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_TagDesc",
+          "width": 23,
+          "align": "L",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_qty",
+          "width": 10,
+          "align": "R",
+          "rowno": 3,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_rate",
+          "width": 12,
+          "align": "R",
+          "rowno": 4,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_value",
+          "width": 16,
+          "align": "R",
+          "rowno": 5,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_haircut",
+          "width": 12,
+          "align": "R",
+          "rowno": 6,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_netvalue",
+          "width": 18,
+          "align": "R",
+          "rowno": 7,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        }
+      ]
+    },
+    "table9": {
+      "headerrows": [
+        [
+          {
+            "label": "Peak Margin (Pledge Collateral)",
+            "colspan": 7,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "Code",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Scrip Name",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Quantity",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Rate",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Haircut",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Net Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ]
+      ],
+      "columns": [
+        {
+          "datafield": "ms_code",
+          "width": 9,
+          "align": "L",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_scripname",
+          "width": 23,
+          "align": "L",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_qty",
+          "width": 10,
+          "align": "R",
+          "rowno": 3,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_rate",
+          "width": 12,
+          "align": "R",
+          "rowno": 4,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_value",
+          "width": 16,
+          "align": "R",
+          "rowno": 5,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_haircut",
+          "width": 12,
+          "align": "R",
+          "rowno": 6,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_netvalue",
+          "width": 18,
+          "align": "R",
+          "rowno": 7,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        }
+      ]
+    },
+    "table10": {
+      "headerrows": [
+        [
+          {
+            "label": "Peak Margin (Early Pay-In)",
+            "colspan": 7,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "Code",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Scrip Name",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Quantity",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Rate",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Haircut",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Net Value",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ]
+      ],
+      "columns": [
+        {
+          "datafield": "ms_code",
+          "width": 9,
+          "align": "L",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_scripname",
+          "width": 23,
+          "align": "L",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_qty",
+          "width": 10,
+          "align": "R",
+          "rowno": 3,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "ms_rate",
+          "width": 12,
+          "align": "R",
+          "rowno": 4,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_value",
+          "width": 16,
+          "align": "R",
+          "rowno": 5,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_haircut",
+          "width": 12,
+          "align": "R",
+          "rowno": 6,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        },
+        {
+          "datafield": "ms_netvalue",
+          "width": 18,
+          "align": "R",
+          "rowno": 7,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        }
+      ]
+    },
+    "table11": {
+      "headerrows": [
+        [
+          {
+            "label": "Bank Guarantees / FDR (D)",
+            "colspan": 5,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ],
+        [
+          {
+            "label": "Category",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Issue Date",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Maturity Date",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Description",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          },
+          {
+            "label": "Amount",
+            "colspan": 1,
+            "rowspan": 1,
+            "fontsize": null,
+            "isbold": null,
+            "backcolor": null
+          }
+        ]
+      ],
+      "columns": [
+        {
+          "datafield": "mb_category",
+          "width": 30,
+          "align": "L",
+          "rowno": 1,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "mb_issuedt",
+          "width": 14,
+          "align": "L",
+          "rowno": 2,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "mb_maturitydt",
+          "width": 14,
+          "align": "L",
+          "rowno": 3,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "mb_description",
+          "width": 24,
+          "align": "L",
+          "rowno": 4,
+          "isvisible": true,
+          "showtotal": false,
+          "isbold": false,
+          "showboxline": ""
+        },
+        {
+          "datafield": "mb_amount",
+          "width": 18,
+          "align": "R",
+          "rowno": 5,
+          "isvisible": true,
+          "showtotal": true,
+          "isbold": false,
+          "showboxline": "",
+          "decimals": 2
+        }
+      ]
+    }
+  },
+  "globalfooter": [
+    {
+      "footerId": 50,
+      "label": "Print Date : ",
+      "datafield": "printdate",
+      "position": 1,
+      "rowno": 1,
+      "width": 50,
+      "align": "L",
+      "fontsize": 10,
+      "isvaluevisible": true,
+      "islablevisible": false,
+      "isbold": false
+    },
+    {
+      "footerId": 51,
+      "type": "text",
+      "label": "TradeplusX  Page: ",
+      "datafield": "pagenumber",
+      "position": 2,
+      "rowno": 1,
+      "width": 50,
+      "align": "R",
+      "fontsize": 10,
+      "isvaluevisible": true,
+      "islablevisible": false,
+      "isbold": false
+    }
+  ],
+  "data": {
+    "company": {
+      "CompanyCode": "A",
+      "CompanyName": "Sample Securities Ltd",
+      "CompanyAddress": "101, Sample Tower, Mumbai - 400001",
+      "CINNo": "U00000MH2000PLC000000",
+      "SEBIRefno": "INZ000000000",
+      "ReportName": "Client Margin Statement"
+    },
+    "table1": {
+      "ClientCode": "TEST001",
+      "ClientName": "SAMPLE CLIENT",
+      "clientnamecode": "SAMPLE CLIENT (TEST001)",
+      "statementtitle": "Combine Margin statement of 28/12/2026"
+    },
+    "table2": [
+      {
+        "mg_segment": "NSE FO",
+        "mg_tradeday": "T",
+        "mg_funds": 150000.5,
+        "mg_securities": 0,
+        "mg_pledge": 96250,
+        "mg_bgfd": 50000,
+        "mg_othermargin": 0,
+        "mg_totalavailable": 296250.5,
+        "mg_upfrontmargin": 120000,
+        "mg_mtmobligation": 5000,
+        "mg_deliverymargin": 0,
+        "mg_totalrequirement": 125000,
+        "mg_excess": 171250.5,
+        "mg_addmargin": 0,
+        "mg_balance": 171250.5,
+        "mg_peakmargin": 130000,
+        "mg_peakcollected": 130000,
+        "mg_peakshortfall": 0,
+        "mg_highestpeakshortfall": 0
+      },
+      {
+        "mg_segment": "NSE CASH",
+        "mg_tradeday": "T",
+        "mg_funds": 25000,
+        "mg_securities": 0,
+        "mg_pledge": 0,
+        "mg_bgfd": 0,
+        "mg_othermargin": 0,
+        "mg_totalavailable": 25000,
+        "mg_upfrontmargin": 10000,
+        "mg_mtmobligation": 0,
+        "mg_deliverymargin": 2500,
+        "mg_totalrequirement": 12500,
+        "mg_excess": 12500,
+        "mg_addmargin": 0,
+        "mg_balance": 12500,
+        "mg_peakmargin": 12000,
+        "mg_peakcollected": 12000,
+        "mg_peakshortfall": 0,
+        "mg_highestpeakshortfall": 0
+      }
+    ],
+    "table3": [
+      {
+        "mf_particulars": "Ledger balance",
+        "mf_value": 170000.5
+      },
+      {
+        "mf_particulars": "Uncleared cheques",
+        "mf_value": 5000
+      }
+    ],
+    "table4": [
+      {
+        "ms_code": "500325",
+        "ms_scripname": "RELIANCE INDUSTRIES",
+        "ms_qty": 10,
+        "ms_rate": 1400,
+        "ms_value": 14000,
+        "ms_haircut": 12.5,
+        "ms_netvalue": 12250.0
+      }
+    ],
+    "table5": [
+      {
+        "ml_particulars": "Ledger balance at peak",
+        "ml_value": 175000.5
+      }
+    ],
+    "table6": [
+      {
+        "mp_desc": "NIFTY FUT 28-JAN-2027",
+        "mp_exchseg": "NSE FO",
+        "mp_qty": 75,
+        "mp_avgrate": 25000,
+        "mp_clprice": 25100.5,
+        "mp_value": 1882537.5,
+        "mp_spanmargin": 95000,
+        "mp_expmarginpct": 2,
+        "mp_expmargin": 37650.75
+      }
+    ],
+    "table7": [
+      {
+        "ms_code": "532540",
+        "ms_scripname": "TATA CONSULTANCY SERVICES",
+        "ms_qty": 25,
+        "ms_rate": 3500,
+        "ms_value": 87500,
+        "ms_haircut": 12,
+        "ms_netvalue": 77000.0
+      },
+      {
+        "ms_code": "500180",
+        "ms_scripname": "HDFC BANK",
+        "ms_qty": 12,
+        "ms_rate": 1604.17,
+        "ms_value": 19250.04,
+        "ms_haircut": 0,
+        "ms_netvalue": 19250.04
+      }
+    ],
+    "table8": [],
+    "table9": [],
+    "table10": [],
+    "table11": [
+      {
+        "mb_category": "FDR",
+        "mb_issuedt": "01/04/2026",
+        "mb_maturitydt": "31/03/2027",
+        "mb_description": "Sample Bank FDR",
+        "mb_amount": 50000
+      }
+    ]
+  }
+}

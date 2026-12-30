@@ -2207,6 +2207,44 @@ namespace TradeWeb.API.Controllers
         };
 
         /// <summary>
+        /// Creates one PDF from a JSON body holding both the layout and the data (see DirectPdfPayload).
+        /// No SQL is accepted or run from the body, and nothing is saved.
+        /// Response: { "success": true, "data": { "rs0": [ { Flag, Message } ], "PdfFile": [ { FileName, Base64PdfBytes } ] } }
+        /// </summary>
+        [Authorize(AuthenticationSchemes = "Bearer", Roles = "Admin,TradeMobile,ComAPI,CrossNet,EstroNet,CrossWeb,EstroWeb,Branch")]
+        [HttpPost, Route("GeneratePdfFromData")]
+        [Consumes("application/json")]
+        [TypeFilter(typeof(ValidateUser), Arguments = new object[] { "TradeWeb" })]
+        [ServiceFilter(typeof(E2EDecryptFilter))]
+        [ServiceFilter(typeof(EncryptResponseAttribute))]
+        public async Task<IActionResult> GeneratePdfFromData()
+        {
+            if (GetToken()?.Claims.FirstOrDefault(c => c.Type == ClaimTypes.Role)?.Value == "TradeMobile")
+            {
+                HttpContext.Items["TradeMobile"] = "Y";   // selects the mobile response encryption
+            }
+
+            // Read the raw body ourselves: [FromBody] would see the encrypted payload (see TradeWebBatch).
+            string body;
+            using (var reader = new StreamReader(Request.Body, Encoding.UTF8))
+            {
+                body = await reader.ReadToEndAsync();
+            }
+
+            DataSet result = _tradeWebRepository.GenerateQuestPDFfromData(body);
+            DataRow status = result.Tables["rs0"].Rows[0];
+            bool success = status["Flag"].ToString() == "S";
+
+            return Ok(JsonConvert.SerializeObject(new CrossNetCommonModel
+            {
+                success = success,
+                message = success ? "" : status["Message"].ToString(),
+                data = result,
+                datarows = null
+            }, Formatting.Indented));
+        }
+
+        /// <summary>
         /// Runs several TradeWeb requests in one HTTP round trip.
         /// Body (JSON): { "requests": [ { "id": "1", "body": "&lt;dsXml&gt;...&lt;/dsXml&gt;" }, ... ] }
         /// Response:    { "success": true, "results": [ { "id": "1", "status": 200, "body": { ...same JSON as TradeWeb... } } ] }

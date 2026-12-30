@@ -4968,6 +4968,43 @@ namespace TradeWeb.API.Repository
             }
         }
 
+        /// <summary>
+        /// Creates a PDF from a JSON payload holding the layout and the data. Only the company images
+        /// come from the server.
+        /// </summary>
+        public DataSet GenerateQuestPDFfromData(string jsonData)
+        {
+            try
+            {
+                DirectPdfPayload payload = DirectPdfPayload.Parse(jsonData);
+
+                bool IsOn(string name) =>
+                    bool.TryParse(payload.Layout.Document.GetValue(name, StringComparison.OrdinalIgnoreCase)?.ToString(), out var on) && on;
+
+                string baseDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Typst");
+                string logoPath = string.Empty;
+                string headerImagePath = string.Empty;
+
+                if (IsOn("isshowcompanylogo"))
+                {
+                    objUtility.TypstCreateCompanyLogo(baseDir);
+                    logoPath = Path.Combine(baseDir, "Assets", "CompanyLogo.png");
+                }
+
+                if (IsOn("isshowheaderimage") &&
+                    objUtility.GetWebParameter("LTRHDRIMG").Trim().Equals("Y", StringComparison.OrdinalIgnoreCase))
+                {
+                    headerImagePath = objUtility.GetCompanyHeaderImageAsync(Path.Combine(baseDir, "Assets"), payload.CompanyCode);
+                }
+
+                return _questServc.QuestPDFFromData(payload, logoPath, headerImagePath);
+            }
+            catch (Exception ex)
+            {
+                return CreateResultTable("E", ex.Message);
+            }
+        }
+
         private static DataSet CreateResultTable(string messageType, string message)
         {
             DataSet dsRtn = new DataSet();
