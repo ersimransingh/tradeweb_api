@@ -40,6 +40,7 @@ using System.Threading.Tasks;
 using System.Xml;
 using System.Xml.Linq;
 using TradeWeb.API.Filters;
+using TradeWeb.API.Helpers;
 using TradeWeb.API.Models;
 using TradeWeb.API.Repository;
 using TradeWeb.API.Service;
@@ -265,10 +266,7 @@ namespace TradeWeb.API.Controllers
 
                         context.HttpContext.Response.Headers[E2EEncryptionHelper.PublicKeyHeader] = Convert.ToBase64String(_e2eKeyService.PublicKey);
 
-                        context.Result = new JsonResult(new { data = encryptedToken })
-                        {
-                            StatusCode = objectResult.StatusCode ?? StatusCodes.Status200OK
-                        };
+                        context.Result = EncryptedEnvelope(encryptedToken, objectResult.StatusCode);
                     }
                     return;
                 }
@@ -307,11 +305,25 @@ namespace TradeWeb.API.Controllers
 
                     //context.Result = new JsonResult(new { data = encryptedToken });
                     // preserve the original status code
-                    context.Result = new JsonResult(new { data = encryptedToken })
-                    {
-                        StatusCode = objectResultLegacy.StatusCode ?? StatusCodes.Status200OK
-                    };
+                    context.Result = EncryptedEnvelope(encryptedToken, objectResultLegacy.StatusCode);
                 }
+            }
+
+            // JsonResult rejects a single string above ~166 million characters, which a very large
+            // report exceeds once encrypted. The token is base64, so it needs no JSON escaping.
+            private static IActionResult EncryptedEnvelope(string token, int? statusCode)
+            {
+                int status = statusCode ?? StatusCodes.Status200OK;
+                if (token.Length < 100_000_000)
+                {
+                    return new JsonResult(new { data = token }) { StatusCode = status };
+                }
+                return new ContentResult
+                {
+                    Content = "{\"data\":\"" + token + "\"}",
+                    ContentType = "application/json; charset=utf-8",
+                    StatusCode = status
+                };
             }
 
             private static byte[] Base64UrlDecode(string base64Url)
@@ -2157,6 +2169,14 @@ namespace TradeWeb.API.Controllers
                                 //    logRespMessage = "No record found";
                                 //    return Ok(JsonConvert.SerializeObject(new CrossNetCommonModel { success = false, message = "No records found", data = getData.Data, datarows = getData.DataRows }, Formatting.Indented));
                                 //}
+                                DataSet reportData = getData.Data as DataSet;
+                                if (LargeReportResult.IsLarge(reportData))
+                                {
+                                    // Too big to copy into the debug log: that write held the response back
+                                    // until it timed out. Log the row count and stream the rows instead.
+                                    logRespMessage = $"Success. Response not logged: {LargeReportResult.CountRows(reportData)} rows";
+                                    return new LargeReportResult(new CrossNetCommonModel { success = getData.Success, message = getData.Message, data = reportData, datarows = getData.DataRows });
+                                }
                                 logRespMessage = JsonConvert.SerializeObject(new CrossNetCommonModel { success = getData.Success, message = getData.Message, data = getData.Data, datarows = getData.DataRows });
                                 return Ok(JsonConvert.SerializeObject(new CrossNetCommonModel { success = getData.Success, message = getData.Message, data = getData.Data, datarows = getData.DataRows }, Formatting.Indented));
                             }
@@ -2409,6 +2429,10 @@ namespace TradeWeb.API.Controllers
                     return new JRaw(s);
                 }
                 return new JValue(s);
+            }
+            if (value is CrossNetCommonModel model)
+            {
+                return new JRaw(JsonConvert.SerializeObject(model, Formatting.None));
             }
             return JToken.FromObject(value);
         }
